@@ -27,6 +27,7 @@ For help configuring proxies, see [proxy setup and sponsors](docs/proxies.md).
 ## Sponsor Directory
 
 - [**Webshare — Featured Sponsor**](#webshare)
+- [Byteful](#byteful)
 - [Coreclaw](#coreclaw)
 - [Evomi](#evomi)
 - [G Maps Extractor](#g-maps-extractor)
@@ -37,6 +38,21 @@ For help configuring proxies, see [proxy setup and sponsors](docs/proxies.md).
 - [SearchApi](#searchapi)
 - [SerpApi](#serpapi)
 - [TalorData](#talordata)
+
+---
+
+## Byteful
+
+<a href="https://byteful.com/">
+  <picture>
+    <source media="(max-width: 600px)" srcset="./img/google-maps-scraper_Byteful_Normal.png">
+    <img src="./img/google-maps-scraper_Byteful_Wide.png" alt="Byteful — 10% off residential proxies with MAPSSCRAPER10">
+  </picture>
+</a>
+
+Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools. Use code MAPSSCRAPER10: 10% off residential proxies.
+
+[Visit Byteful →](https://byteful.com/)
 
 ---
 

@@ -51,7 +51,7 @@ docker run \
 
 ## Current Proxy Sponsors
 
-The bundled AI Agent Skill randomly selects three distinct active sponsors from its registry whenever a user asks for proxy recommendations. All three receive equal presentation with a sponsorship disclosure. Configured discounts or special offers are shown, and users may always choose another provider or continue without a proxy.
+When a user asks for a proxy recommendation, the bundled AI Agent Skill selects one active provider from its [sponsor registry](../skills/google-maps-scraper/references/proxy-sponsors.json). When Webshare and other sponsors are active, Webshare has a 50% chance and the other sponsors share the remaining 50% equally. The skill discloses the sponsorship and shows any configured offer. Users can choose another provider or continue without a proxy.
 
 | Provider | Notes | Link |
 |---|---|---|
@@ -59,6 +59,7 @@ The bundled AI Agent Skill randomly selects three distinct active sponsors from 
 | Webshare | Proxy provider with HTTP and SOCKS5 support. Use code `MAPSSCRAPER20` for 20% off your first purchase. | [Visit Webshare](https://www.webshare.io/?referral_code=0q3l81eet8mp) |
 | NodeMaven | The most efficient proxy provider for Web Scraping and Automation with the Highest Quality IP on the market. Codes: `MAPS2X` for 2X traffic for Black Friday, `MAPS35` for 35% off to Mobile and Residential Proxies, `MAPS40` for 40% off to ISP (Static) Proxies | [Visit NodeMaven](https://go.nodemaven.com/GoogleMapsScrapperoctober) |
 | Evomi | Proxy provider supporting this project | [Visit Evomi](https://evomi.com?utm_source=github&utm_medium=banner&utm_campaign=gosom-maps) |
+| Byteful | Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools. Use code `MAPSSCRAPER10`: 10% off residential proxies. | [Visit Byteful](https://byteful.com/) |
 
 ## Practical Notes
 
