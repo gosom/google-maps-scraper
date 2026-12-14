@@ -70,7 +70,7 @@ jobs:
               if rating >= 4.3 and reviews >= 500 and not website and phone:
                   clean_phone = re.sub(r'\D', '', phone)
                   if len(clean_phone) >= 8:
-                      r['whatsapp_link'] = f"https://wa.me{clean_phone}"
+                      r['whatsapp_link'] = f"https://wa.me/{clean_phone}"
                       r['_reviews_int'] = reviews
                       filtered.append(r)
 
