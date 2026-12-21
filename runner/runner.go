@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mattn/go-runewidth"
+	"github.com/charmbracelet/x/ansi"
 	"golang.org/x/term"
 
 	"github.com/gosom/google-maps-scraper/internal/proxyconfig"
@@ -284,68 +284,41 @@ func Telemetry() tlmt.Telemetry {
 	return telemetry
 }
 
-func wrapText(text string, width int) []string {
-	var lines []string
+const sponsorURL = "https://scrap.io?utm_medium=ads&utm_source=github_gosom_gmap_scraper&utm_content=binary"
 
-	currentLine := ""
-	currentWidth := 0
-
-	for _, r := range text {
-		runeWidth := runewidth.RuneWidth(r)
-		if currentWidth+runeWidth > width {
-			lines = append(lines, currentLine)
-			currentLine = string(r)
-			currentWidth = runeWidth
-		} else {
-			currentLine += string(r)
-			currentWidth += runeWidth
-		}
-	}
-
-	if currentLine != "" {
-		lines = append(lines, currentLine)
-	}
-
-	return lines
-}
-
-func banner(messages []string, width int) string {
-	if width <= 0 {
-		var err error
-
-		width, _, err = term.GetSize(0)
-		if err != nil {
-			width = 80
-		}
-	}
-
-	if width < 20 {
-		width = 20
-	}
-
+func banner(width int) string {
+	width = max(width, 20)
 	contentWidth := width - 4
 
-	wrappedLines := make([]string, 0, len(messages))
-	for _, message := range messages {
-		wrappedLines = append(wrappedLines, wrapText(message, contentWidth)...)
+	link := sponsorURL
+	if len(link) > contentWidth {
+		// Keep the tracking URL intact even when the visible label must be shorter.
+		link = ansi.SetHyperlink(sponsorURL) + "https://scrap.io" + ansi.ResetHyperlink()
+	}
+
+	messages := []string{
+		"🌍 Google Maps Scraper",
+		"⭐ If you find this project useful, please star it on GitHub: https://github.com/gosom/google-maps-scraper",
+		"💖 Consider sponsoring to support development: https://github.com/sponsors/gosom",
+		"",
+		"Sponsored by Scrap.io",
+		"No time for code? Extract ALL Google Maps listings of a country in 2 clicks, without keywords or limits. Try it now for free",
+		link,
 	}
 
 	var builder strings.Builder
 
-	builder.WriteString("╔" + strings.Repeat("═", width-2) + "╗\n")
+	border := strings.Repeat("═", width-2)
+	fmt.Fprintf(&builder, "╔%s╗\n", border)
 
-	for _, line := range wrappedLines {
-		lineWidth := runewidth.StringWidth(line)
-		paddingRight := contentWidth - lineWidth
-
-		if paddingRight < 0 {
-			paddingRight = 0
+	for _, message := range messages {
+		for line := range strings.SplitSeq(ansi.Wrap(message, contentWidth, ""), "\n") {
+			padding := strings.Repeat(" ", contentWidth-ansi.StringWidth(line))
+			fmt.Fprintf(&builder, "║ %s%s ║\n", line, padding)
 		}
-
-		fmt.Fprintf(&builder, "║ %s%s ║\n", line, strings.Repeat(" ", paddingRight))
 	}
 
-	builder.WriteString("╚" + strings.Repeat("═", width-2) + "╝\n")
+	fmt.Fprintf(&builder, "╚%s╝\n", border)
 
 	return builder.String()
 }
@@ -364,12 +337,11 @@ func AppendBrowserCapacityOptions(opts []func(*scrapemateapp.Config) error, cfg 
 
 // Banner prints the startup banner and sponsor message to stderr.
 func Banner() {
-	message1 := "🌍 Google Maps Scraper"
-	message2 := "⭐ If you find this project useful, please star it on GitHub: https://github.com/gosom/google-maps-scraper"
-	message3 := "💖 Consider sponsoring to support development: https://github.com/sponsors/gosom"
+	width, _, err := term.GetSize(int(os.Stderr.Fd()))
+	if err != nil {
+		// Redirected output should contain a plain, unbroken URL.
+		width = len(sponsorURL) + 4
+	}
 
-	fmt.Fprintln(os.Stderr, banner([]string{message1, message2, message3}, 0))
-	fmt.Fprintln(os.Stderr, "Sponsored by Scrap.io")
-	fmt.Fprintln(os.Stderr, "No time for code? Extract ALL Google Maps listings of a country in 2 clicks, without keywords or limits. Try it now for free")
-	fmt.Fprintln(os.Stderr, "https://scrap.io?utm_medium=ads&utm_source=github_gosom_gmap_scraper&utm_content=binary")
+	fmt.Fprint(os.Stderr, banner(width))
 }
