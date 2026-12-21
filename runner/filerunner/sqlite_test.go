@@ -159,7 +159,7 @@ func TestSQLiteOutputValidation(t *testing.T) {
 
 	for _, cfg := range []*runner.Config{
 		{ResultsFile: "stdout"}, {ResultsFile: ":memory:"}, {},
-		{ResultsFile: "out", JSON: true}, {ResultsFile: "out", Resume: true},
+		{ResultsFile: "out", JSON: true},
 		{ResultsFile: "out", CustomWriter: "plugin"}, {ResultsFile: "out", LeadsDBAPIKey: "key"},
 	} {
 		cfg.SQLite, cfg.RunMode = true, runner.RunModeFile
@@ -285,9 +285,10 @@ func TestSQLiteSkipExistingStrictGrid(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, w.db.Close()) })
 
+	require.NoError(t, w.write(t.Context(), &gmaps.Entry{ID: "original", PlaceID: "outside", Latitude: 5, Longtitude: 6}))
+
 	w.skipExisting = true
 	w.bounds = &grid.BoundingBox{MinLat: 1, MaxLat: 3, MinLon: 2, MaxLon: 4}
-	require.NoError(t, w.write(t.Context(), &gmaps.Entry{ID: "original", PlaceID: "outside", Latitude: 5, Longtitude: 6}))
 
 	entry := &gmaps.Entry{ID: "grid", PlaceID: "outside", Latitude: 2, Longtitude: 3}
 	found, err := w.linkExisting(t.Context(), entry)

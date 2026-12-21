@@ -85,7 +85,7 @@ func (j *EmailExtractJob) Process(ctx context.Context, resp *scrapemate.Response
 
 	log := scrapemate.GetLoggerFromContext(ctx)
 
-	log.Info("Processing email job", "url", j.URL)
+	log.Info("Processing email job", "place_id", j.Entry.PlaceID, "url", j.URL)
 
 	if resp.Error == nil && (resp.StatusCode == 0 || resp.StatusCode == 200) {
 		j.extractEmails(resp)

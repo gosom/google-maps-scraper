@@ -24,6 +24,7 @@ type sqliteWriter struct {
 	db           *sql.DB
 	skipExisting bool
 	bounds       *grid.BoundingBox
+	checkpoints  *sqliteCheckpoints
 	stop         context.CancelFunc
 	err          error
 }
@@ -116,12 +117,29 @@ func (w *sqliteWriter) write(ctx context.Context, data any) error {
 			return errors.New("nil place entry")
 		}
 
+		if w.bounds != nil && !w.bounds.Contains(entry.Latitude, entry.Longtitude) {
+			continue
+		}
+
 		if err := w.savePlace(ctx, tx, entry); err != nil {
 			return err
 		}
 	}
 
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+
+	// Count strict-grid exclusions too. A crash before the checkpoint simply replays the search.
+	if w.checkpoints != nil {
+		for _, entry := range entries {
+			if err := w.checkpoints.ResultPersisted(entry.ID, nil); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
 }
 
 // linkExisting records the query before suppressing a saved result.
