@@ -286,7 +286,7 @@ func Telemetry() tlmt.Telemetry {
 	return telemetry
 }
 
-const sponsorURL = "https://scrap.io?utm_medium=ads&utm_source=github_gosom_gmap_scraper&utm_content=binary"
+const sponsorURL = "https://go.gosom.dev/out?placement=cli-banner&to=https%3A%2F%2Fscrap.io%3Futm_medium%3Dads%26utm_source%3Dgithub_gosom_gmap_scraper%26utm_content%3Dbinary"
 
 func banner(width int) string {
 	width = max(width, 20)
@@ -295,7 +295,7 @@ func banner(width int) string {
 	link := sponsorURL
 	if len(link) > contentWidth {
 		// Keep the tracking URL intact even when the visible label must be shorter.
-		link = ansi.SetHyperlink(sponsorURL) + "https://scrap.io" + ansi.ResetHyperlink()
+		link = ansi.SetHyperlink(sponsorURL) + "Visit Scrap.io" + ansi.ResetHyperlink()
 	}
 
 	messages := []string{

@@ -12,7 +12,7 @@ import (
 func TestBanner(t *testing.T) {
 	t.Parallel()
 
-	for width := 20; width <= 120; width++ {
+	for width := 20; width <= len(sponsorURL)+4; width++ {
 		output := banner(width)
 		require.Contains(t, output, sponsorURL)
 		require.True(t, strings.HasSuffix(output, "╝\n"))

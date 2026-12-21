@@ -1,6 +1,6 @@
 # Scrap.io: Google Maps Scraping Premium
 
-[![No time for code? Extract all Google Maps listings at country-scale in 2 clicks without keywords or limits](img/premium_scrap_io.png)](https://scrap.io?utm_medium=ads&utm_source=github_gosom_gmap_scraper)
+[![No time for code? Extract all Google Maps listings at country-scale in 2 clicks without keywords or limits](img/premium_scrap_io.png)](https://go.gosom.dev/out?placement=scrap-io-page&to=https%3A%2F%2Fscrap.io%3Futm_medium%3Dads%26utm_source%3Dgithub_gosom_gmap_scraper)
 
 ## 🚀 Why Choose Scrap.io?
 
@@ -19,6 +19,6 @@
 ## 🎯 Get Started
 Stop wasting time with technical setups and get your Google Maps data instantly.
 
-[Let's go →](https://scrap.io?utm_medium=ads&utm_source=github_gosom_gmap_scraper/)
+[Let's go →](https://go.gosom.dev/out?placement=scrap-io-page&to=https%3A%2F%2Fscrap.io%3Futm_medium%3Dads%26utm_source%3Dgithub_gosom_gmap_scraper)
 
-[![Scrape a full country in just 2 clicks](img/premium_scrap_io_demo.gif)](https://scrap.io?utm_medium=ads&utm_source=github_gosom_gmap_scraper)
+[![Scrape a full country in just 2 clicks](img/premium_scrap_io_demo.gif)](https://go.gosom.dev/out?placement=scrap-io-page&to=https%3A%2F%2Fscrap.io%3Futm_medium%3Dads%26utm_source%3Dgithub_gosom_gmap_scraper)

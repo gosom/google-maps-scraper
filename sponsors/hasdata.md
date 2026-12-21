@@ -2,7 +2,7 @@
 
 ![HasData](../img/hd-gm-banner.png) 
 
-**[HasData](https://hasdata.com/?utm_source=github&utm_medium=sponsorship&utm_campaign=gosom)** is a professional web scraping infrastructure that handles browsers, rotating proxies, and anti-bot systems for you.
+**[HasData](https://go.gosom.dev/out?placement=hasdata-page&to=https%3A%2F%2Fhasdata.com%2F%3Futm_source%3Dgithub%26utm_medium%3Dsponsorship%26utm_campaign%3Dgosom)** is a professional web scraping infrastructure that handles browsers, rotating proxies, and anti-bot systems for you.
 
 We provide a suite of APIs specifically designed for **Google Maps** data extraction at scale. Whether you need to scrape 10 local businesses or 10 million global listings, our infrastructure scales instantly.
 
@@ -21,7 +21,7 @@ We offer a complete toolkit for extracting every data point available on Google 
 ### 1. Google Maps Search API
 Search for businesses by keywords (e.g., "Pizza in New York") or coordinates. Returns essential data like names, phones, addresses, and ratings.
 
-[📄 Documentation](https://docs.hasdata.com/apis/google-maps/search) | [⚡ Live Demo](https://hasdata.com/apis/google-maps-search-api?utm_source=github&utm_medium=sponsorship&utm_campaign=gosom)
+[📄 Documentation](https://docs.hasdata.com/apis/google-maps/search) | [⚡ Live Demo](https://go.gosom.dev/out?placement=hasdata-page&to=https%3A%2F%2Fhasdata.com%2Fapis%2Fgoogle-maps-search-api%3Futm_source%3Dgithub%26utm_medium%3Dsponsorship%26utm_campaign%3Dgosom)
 
 ```bash
 curl --request GET \
@@ -33,7 +33,7 @@ curl --request GET \
 ### 2. Google Maps Reviews API
 Extract user reviews to analyze sentiment or gather feedback. Supports sorting and pagination.
 
-[📄 Documentation](https://docs.hasdata.com/apis/google-maps/reviews) | [⚡ Live Demo](https://hasdata.com/apis/google-maps-reviews-api?utm_source=github&utm_medium=sponsorship&utm_campaign=gosom)
+[📄 Documentation](https://docs.hasdata.com/apis/google-maps/reviews) | [⚡ Live Demo](https://go.gosom.dev/out?placement=hasdata-page&to=https%3A%2F%2Fhasdata.com%2Fapis%2Fgoogle-maps-reviews-api%3Futm_source%3Dgithub%26utm_medium%3Dsponsorship%26utm_campaign%3Dgosom)
 
 ```bash
 curl --request GET \
@@ -45,7 +45,7 @@ curl --request GET \
 ### 3. Place Details API
 Get full details about a specific location using its placeId, including operating hours, amenities, and detailed descriptions.
 
-[📄 Documentation](https://docs.hasdata.com/apis/google-maps/search) | [⚡ Live Demo](https://hasdata.com/apis/google-maps-search-api#google-maps-place-api?utm_source=github&utm_medium=sponsorship&utm_campaign=gosom)
+[📄 Documentation](https://docs.hasdata.com/apis/google-maps/search) | [⚡ Live Demo](https://go.gosom.dev/out?placement=hasdata-page&to=https%3A%2F%2Fhasdata.com%2Fapis%2Fgoogle-maps-search-api%3Futm_source%3Dgithub%26utm_medium%3Dsponsorship%26utm_campaign%3Dgosom%23google-maps-place-api)
 
 ```bash
 curl --request GET \
@@ -57,7 +57,7 @@ curl --request GET \
 ### 4. Specialized Maps APIs
 Dig deeper into specific entities:
 
-[Contributor Reviews API](https://hasdata.com/apis/google-maps-reviews-api#google-maps-contributor-reviews-api?utm_source=github&utm_medium=sponsorship&utm_campaign=gosom): Scrape all reviews left by a specific Google Maps user.
+[Contributor Reviews API](https://go.gosom.dev/out?placement=hasdata-page&to=https%3A%2F%2Fhasdata.com%2Fapis%2Fgoogle-maps-reviews-api%3Futm_source%3Dgithub%26utm_medium%3Dsponsorship%26utm_campaign%3Dgosom%23google-maps-contributor-reviews-api): Scrape all reviews left by a specific Google Maps user.
 
 ```bash
 curl --request GET \
@@ -65,7 +65,7 @@ curl --request GET \
   --header 'x-api-key: <HASDATA_API_KEY>'
 ```
 
-[Photos API](https://hasdata.com/apis/google-maps-photos-api?utm_source=github&utm_medium=sponsorship&utm_campaign=gosom): Extract image URLs and metadata for any location.
+[Photos API](https://go.gosom.dev/out?placement=hasdata-page&to=https%3A%2F%2Fhasdata.com%2Fapis%2Fgoogle-maps-photos-api%3Futm_source%3Dgithub%26utm_medium%3Dsponsorship%26utm_campaign%3Dgosom): Extract image URLs and metadata for any location.
 
 ```bash
 curl --request GET \
@@ -74,7 +74,7 @@ curl --request GET \
 ```
 
 ## 📧 Bonus: Lead Generation & Email Finding
-Google Maps often lacks email addresses. You can use our [Google SERP API](https://hasdata.com/apis/google-serp-api?utm_source=github&utm_medium=sponsorship&utm_campaign=gosom) to find emails for businesses by leveraging advanced search operators (Dorks).
+Google Maps often lacks email addresses. You can use our [Google SERP API](https://go.gosom.dev/out?placement=hasdata-page&to=https%3A%2F%2Fhasdata.com%2Fapis%2Fgoogle-serp-api%3Futm_source%3Dgithub%26utm_medium%3Dsponsorship%26utm_campaign%3Dgosom) to find emails for businesses by leveraging advanced search operators (Dorks).
 
 Strategy: Combine the business name or website + location with query operators.
 
@@ -92,4 +92,4 @@ curl --request GET \
 ### Ready to build?
 Stop worrying about proxies and start scraping in minutes.
 
-**[Get your Free API Key (1,000 Credits) →](https://hasdata.com/?utm_source=github&utm_medium=sponsorship&utm_campaign=gosom)**
+**[Get your Free API Key (1,000 Credits) →](https://go.gosom.dev/out?placement=hasdata-page&to=https%3A%2F%2Fhasdata.com%2F%3Futm_source%3Dgithub%26utm_medium%3Dsponsorship%26utm_campaign%3Dgosom)**

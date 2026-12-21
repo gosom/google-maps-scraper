@@ -1,6 +1,6 @@
 # TalorData: Fast SERP API for Google Maps and Search Data
 
-[TalorData](https://talordata.com/?campaignid=f01u8cHondg2qA47&utm_source=github&utm_term=googlemaps) provides real-time SERP data APIs for teams that need clean, structured search results without maintaining scraping infrastructure.
+[TalorData](https://go.gosom.dev/out?placement=talordata-page&to=https%3A%2F%2Ftalordata.com%2F%3Fcampaignid%3Df01u8cHondg2qA47%26utm_source%3Dgithub%26utm_term%3Dgooglemaps) provides real-time SERP data APIs for teams that need clean, structured search results without maintaining scraping infrastructure.
 
 Use one API to collect search data from Google, Bing, Yandex, and DuckDuckGo, with standardized JSON / HTML responses, global localization, automatic request handling, and flexible pricing that only charges for successful requests.
 
@@ -52,7 +52,7 @@ Instead of handling blocks, layout changes, retries, and localization yourself, 
 
 Create a free TalorData account and get 1,000 API responses to test the SERP API:
 
-[Start using TalorData](https://talordata.com/?campaignid=f01u8cHondg2qA47&utm_source=github&utm_term=googlemaps)
+[Start using TalorData](https://go.gosom.dev/out?placement=talordata-page&to=https%3A%2F%2Ftalordata.com%2F%3Fcampaignid%3Df01u8cHondg2qA47%26utm_source%3Dgithub%26utm_term%3Dgooglemaps)
 
 API documentation:
 
@@ -60,4 +60,4 @@ API documentation:
 
 Pricing:
 
-[https://www.talordata.com/price/serp-api](https://www.talordata.com/price/)
+[https://www.talordata.com/price/serp-api](https://go.gosom.dev/out?placement=talordata-page&to=https%3A%2F%2Fwww.talordata.com%2Fprice%2F)
