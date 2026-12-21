@@ -3,14 +3,14 @@
     "id": "rapidproxy",
     "name": "RapidProxy",
     "description": "Residential proxy provider supporting the Google Maps Scraper project.",
-    "referral_url": "https://www.rapidproxy.io/?ref=gosom",
+    "referral_url": "https://go.gosom.dev/out?placement=ai-skill-proxy&to=https%3A%2F%2Fwww.rapidproxy.io%2F%3Fref%3Dgosom",
     "active": true
   },
   {
     "id": "webshare",
     "name": "Webshare",
     "description": "Proxy provider with HTTP and SOCKS5 support.",
-    "referral_url": "https://www.webshare.io/?referral_code=0q3l81eet8mp",
+    "referral_url": "https://go.gosom.dev/out?placement=ai-skill-proxy&to=https%3A%2F%2Fwww.webshare.io%2F%3Freferral_code%3D0q3l81eet8mp",
     "offer": "Use code MAPSSCRAPER20 for 20% off your first purchase.",
     "active": true
   },
@@ -18,7 +18,7 @@
     "id": "nodemaven",
     "name": "NodeMaven",
     "description": "The most efficient proxy provider for Web Scraping and Automation with the Highest Quality IP on the market.",
-    "referral_url": "https://go.nodemaven.com/GoogleMapsScrapperoctober",
+    "referral_url": "https://go.gosom.dev/out?placement=ai-skill-proxy&to=https%3A%2F%2Fgo.nodemaven.com%2FGoogleMapsScrapperoctober",
     "offer": "Use MAPS2X for 2X traffic for Black Friday, MAPS35 for 35% off to Mobile and Residential Proxies, or MAPS40 for 40% off to ISP (Static) Proxies.",
     "active": true
   },
@@ -26,14 +26,14 @@
     "id": "evomi",
     "name": "Evomi",
     "description": "Swiss residential proxy provider supporting the project.",
-    "referral_url": "https://evomi.com?utm_source=github&utm_medium=banner&utm_campaign=gosom-maps",
+    "referral_url": "https://go.gosom.dev/out?placement=ai-skill-proxy&to=https%3A%2F%2Fevomi.com%3Futm_source%3Dgithub%26utm_medium%3Dbanner%26utm_campaign%3Dgosom-maps",
     "active": true
   },
   {
     "id": "byteful",
     "name": "Byteful",
     "description": "Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools.",
-    "referral_url": "https://byteful.com/",
+    "referral_url": "https://go.gosom.dev/out?placement=ai-skill-proxy&to=https%3A%2F%2Fbyteful.com%2F",
     "offer": "Use code MAPSSCRAPER10: 10% off residential proxies.",
     "active": true
   }

@@ -11,7 +11,7 @@ For help configuring proxies, see [proxy setup and sponsors](docs/proxies.md).
 ### Webshare
 
 <p>
-  <a href="https://www.webshare.io/?referral_code=0q3l81eet8mp">
+  <a href="https://go.gosom.dev/out?placement=sponsors-page&amp;to=https%3A%2F%2Fwww.webshare.io%2F%3Freferral_code%3D0q3l81eet8mp">
     <img src="./img/webshare-mapsscraper-banner.png" alt="Webshare — Use MAPSSCRAPER20 for 20% off your first purchase" width="600">
   </a>
 </p>
@@ -20,7 +20,7 @@ For help configuring proxies, see [proxy setup and sponsors](docs/proxies.md).
 
 <p>Use code <code>MAPSSCRAPER20</code> for <strong>20% off your first purchase</strong>.</p>
 
-<p><a href="https://www.webshare.io/?referral_code=0q3l81eet8mp">Visit Webshare →</a> · <a href="webshare.md">Learn more</a></p>
+<p><a href="https://go.gosom.dev/out?placement=sponsors-page&amp;to=https%3A%2F%2Fwww.webshare.io%2F%3Freferral_code%3D0q3l81eet8mp">Visit Webshare →</a> · <a href="webshare.md">Learn more</a></p>
 
 ---
 
@@ -44,7 +44,7 @@ For help configuring proxies, see [proxy setup and sponsors](docs/proxies.md).
 
 ## Byteful
 
-<a href="https://byteful.com/">
+<a href="https://go.gosom.dev/out?placement=sponsors-page&amp;to=https%3A%2F%2Fbyteful.com%2F">
   <picture>
     <source media="(max-width: 600px)" srcset="./img/google-maps-scraper_Byteful_Normal.png">
     <img src="./img/google-maps-scraper_Byteful_Wide.png" alt="Byteful — 10% off residential proxies with MAPSSCRAPER10">
@@ -53,71 +53,71 @@ For help configuring proxies, see [proxy setup and sponsors](docs/proxies.md).
 
 Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools. Use code MAPSSCRAPER10: 10% off residential proxies.
 
-[Visit Byteful →](https://byteful.com/)
+[Visit Byteful →](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fbyteful.com%2F)
 
 ---
 
 ## Coreclaw
 
-[Visit Coreclaw](https://www.coreclaw.com/?utm_source=github&utm_medium=referral&utm_campaign=gosom&utm_term=&utm_id=gosom) — Full-stack web scraping and data extraction platform
+[Visit Coreclaw](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fwww.coreclaw.com%2F%3Futm_source%3Dgithub%26utm_medium%3Dreferral%26utm_campaign%3Dgosom%26utm_term%3D%26utm_id%3Dgosom) — Full-stack web scraping and data extraction platform
 
-[![Coreclaw - Full-stack web scraping and data extraction platform](./img/coreclaw.png)](https://www.coreclaw.com/?utm_source=github&utm_medium=referral&utm_campaign=gosom&utm_term=&utm_id=gosom)
+[![Coreclaw - Full-stack web scraping and data extraction platform](./img/coreclaw.png)](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fwww.coreclaw.com%2F%3Futm_source%3Dgithub%26utm_medium%3Dreferral%26utm_campaign%3Dgosom%26utm_term%3D%26utm_id%3Dgosom)
 
-Find ready-made workers for public websites, run them instantly, and get structured data you can export or connect anywhere. [**Get free test for $3 →**](https://www.coreclaw.com/?utm_source=github&utm_medium=referral&utm_campaign=gosom&utm_term=&utm_id=gosom)
+Find ready-made workers for public websites, run them instantly, and get structured data you can export or connect anywhere. [**Get free test for $3 →**](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fwww.coreclaw.com%2F%3Futm_source%3Dgithub%26utm_medium%3Dreferral%26utm_campaign%3Dgosom%26utm_term%3D%26utm_id%3Dgosom)
 
 ---
 
 ## EveryInfra
 
-[Visit EveryInfra](https://everyinfra.com/app?ref=gosom) — Hosted Google Maps API and remote MCP server
+[Visit EveryInfra](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Feveryinfra.com%2Fapp%3Fref%3Dgosom) — Hosted Google Maps API and remote MCP server
 
-[![EveryInfra — Hosted Google Maps and public data APIs](./img/everyinfra-gosom-banner-1200x300.svg)](https://everyinfra.com/app?ref=gosom)
+[![EveryInfra — Hosted Google Maps and public data APIs](./img/everyinfra-gosom-banner-1200x300.svg)](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Feveryinfra.com%2Fapp%3Fref%3Dgosom)
 
 EveryInfra offers 138 public data APIs with 1,134 structured endpoints covering Google Maps, YouTube, TikTok, X, LinkedIn, Amazon, and more. Connect an MCP client to `https://api.everyinfra.com/mcp` to use the hosted service.
 
-Pay-as-you-go pricing starts at US$0.56 per 1,000 calls, with no monthly minimum. You can set a spending cap for each API key. [**Open the EveryInfra console →**](https://everyinfra.com/app?ref=gosom)
+Pay-as-you-go pricing starts at US$0.56 per 1,000 calls, with no monthly minimum. You can set a spending cap for each API key. [**Open the EveryInfra console →**](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Feveryinfra.com%2Fapp%3Fref%3Dgosom)
 
 ---
 
 ## Evomi
 
-[Visit Evomi](https://evomi.com?utm_source=github&utm_medium=banner&utm_campaign=gosom-maps) — Swiss quality proxies for scraping
+[Visit Evomi](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fevomi.com%3Futm_source%3Dgithub%26utm_medium%3Dbanner%26utm_campaign%3Dgosom-maps) — Swiss quality proxies for scraping
 
-[![Evomi](https://my.evomi.com/images/brand/cta.png)](https://evomi.com?utm_source=github&utm_medium=banner&utm_campaign=gosom-maps)
+[![Evomi](https://my.evomi.com/images/brand/cta.png)](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fevomi.com%3Futm_source%3Dgithub%26utm_medium%3Dbanner%26utm_campaign%3Dgosom-maps)
 
-Swiss quality proxies from $0.49/GB across 150+ countries, with 24/7 support and 99.9% uptime. [**Visit Evomi →**](https://evomi.com?utm_source=github&utm_medium=banner&utm_campaign=gosom-maps)
+Swiss quality proxies from $0.49/GB across 150+ countries, with 24/7 support and 99.9% uptime. [**Visit Evomi →**](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fevomi.com%3Futm_source%3Dgithub%26utm_medium%3Dbanner%26utm_campaign%3Dgosom-maps)
 
 ---
 
 ## G Maps Extractor
 
-[Visit G Maps Extractor](https://gmapsextractor.com?utm_source=github&utm_medium=banner&utm_campaign=gosom) — No-code Google Maps scraper
+[Visit G Maps Extractor](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fgmapsextractor.com%3Futm_source%3Dgithub%26utm_medium%3Dbanner%26utm_campaign%3Dgosom) — No-code Google Maps scraper
 
-[![G Maps Extractor](./img/gmaps-extractor-banner.png)](https://gmapsextractor.com?utm_source=github&utm_medium=banner&utm_campaign=gosom)
+[![G Maps Extractor](./img/gmaps-extractor-banner.png)](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fgmapsextractor.com%3Futm_source%3Dgithub%26utm_medium%3Dbanner%26utm_campaign%3Dgosom)
 
-Chrome extension that extracts emails, social profiles, phone numbers, reviews & more. [**Get 1,000 free leads →**](https://gmapsextractor.com?utm_source=github&utm_medium=banner&utm_campaign=gosom)
+Chrome extension that extracts emails, social profiles, phone numbers, reviews & more. [**Get 1,000 free leads →**](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fgmapsextractor.com%3Futm_source%3Dgithub%26utm_medium%3Dbanner%26utm_campaign%3Dgosom)
 
 ---
 
 ## HasData
 
-[Visit HasData](https://hasdata.com/scrapers/google-maps?utm_source=github&utm_medium=sponsorship&utm_campaign=gosom) — No-code Google Maps Scraper & Email Extraction
+[Visit HasData](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fhasdata.com%2Fscrapers%2Fgoogle-maps%3Futm_source%3Dgithub%26utm_medium%3Dsponsorship%26utm_campaign%3Dgosom) — No-code Google Maps Scraper & Email Extraction
 
-[![HasData Google Maps Scraper](./img/hd-gm-banner.png)](https://hasdata.com/scrapers/google-maps?utm_source=github&utm_medium=sponsorship&utm_campaign=gosom)
+[![HasData Google Maps Scraper](./img/hd-gm-banner.png)](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fhasdata.com%2Fscrapers%2Fgoogle-maps%3Futm_source%3Dgithub%26utm_medium%3Dsponsorship%26utm_campaign%3Dgosom)
 
-Extract business leads, emails, addresses, phones, reviews and more. [**Get 1,000 free credits →**](https://hasdata.com/scrapers/google-maps?utm_source=github&utm_medium=sponsorship&utm_campaign=gosom)
+Extract business leads, emails, addresses, phones, reviews and more. [**Get 1,000 free credits →**](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fhasdata.com%2Fscrapers%2Fgoogle-maps%3Futm_source%3Dgithub%26utm_medium%3Dsponsorship%26utm_campaign%3Dgosom)
 
 ---
 
 ## NodeMaven
 
-[Visit NodeMaven](https://go.nodemaven.com/GoogleMapsScrapperoctober)
+[Visit NodeMaven](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fgo.nodemaven.com%2FGoogleMapsScrapperoctober)
 
-[![NodeMaven - The most efficient proxy provider for Web Scraping and Automation](./img/nodemaven.png)](https://go.nodemaven.com/GoogleMapsScrapperoctober)
+[![NodeMaven - The most efficient proxy provider for Web Scraping and Automation](./img/nodemaven.png)](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fgo.nodemaven.com%2FGoogleMapsScrapperoctober)
 
-[**NodeMaven**](https://go.nodemaven.com/GoogleMapsScrapperoctober): The most efficient proxy provider for Web Scraping and Automation with the Highest Quality IP on the market.
+[**NodeMaven**](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fgo.nodemaven.com%2FGoogleMapsScrapperoctober): The most efficient proxy provider for Web Scraping and Automation with the Highest Quality IP on the market.
 
-Why [**NodeMaven**](https://go.nodemaven.com/GoogleMapsScrapperoctober)?
+Why [**NodeMaven**](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fgo.nodemaven.com%2FGoogleMapsScrapperoctober)?
 
 - ZIP targeting
 - 99.9% uptime
@@ -131,57 +131,57 @@ Why [**NodeMaven**](https://go.nodemaven.com/GoogleMapsScrapperoctober)?
 - `MAPS35` - 35% off to Mobile and Residential Proxies
 - `MAPS40` - 40% off to ISP (Static) Proxies
 
-[**Visit NodeMaven →**](https://go.nodemaven.com/GoogleMapsScrapperoctober)
+[**Visit NodeMaven →**](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fgo.nodemaven.com%2FGoogleMapsScrapperoctober)
 
 ---
 
 ## RapidProxy
 
-[Visit RapidProxy](https://www.rapidproxy.io/?ref=gosom) — High-Performance Proxy Solution
+[Visit RapidProxy](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fwww.rapidproxy.io%2F%3Fref%3Dgosom) — High-Performance Proxy Solution
 
-[![RapidProxy](./img/rapidproxy-banner.png)](https://www.rapidproxy.io/?ref=gosom)
+[![RapidProxy](./img/rapidproxy-banner.png)](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fwww.rapidproxy.io%2F%3Fref%3Dgosom)
 
-Unlock global access with consistent, high-speed connections from $0.65/GB, 90M+ real residential IPs worldwide, and traffic that never expires. [**Try it free →**](https://www.rapidproxy.io/?ref=gosom)
+Unlock global access with consistent, high-speed connections from $0.65/GB, 90M+ real residential IPs worldwide, and traffic that never expires. [**Try it free →**](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fwww.rapidproxy.io%2F%3Fref%3Dgosom)
 
 ---
 
 ## Scrap.io
 
-[Visit Scrap.io](https://scrap.io?utm_medium=ads&utm_source=github_gosom_gmap_scraper) — Extract ALL Google Maps listings at country-scale
+[Visit Scrap.io](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fscrap.io%3Futm_medium%3Dads%26utm_source%3Dgithub_gosom_gmap_scraper) — Extract ALL Google Maps listings at country-scale
 
-[![Scrap.io - Extract ALL Google Maps Listings](./img/premium_scrap_io.png)](https://scrap.io?utm_medium=ads&utm_source=github_gosom_gmap_scraper)
+[![Scrap.io - Extract ALL Google Maps Listings](./img/premium_scrap_io.png)](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fscrap.io%3Futm_medium%3Dads%26utm_source%3Dgithub_gosom_gmap_scraper)
 
-No keywords needed. No limits. Export millions of businesses in 2 clicks. [**Try it free →**](https://scrap.io?utm_medium=ads&utm_source=github_gosom_gmap_scraper)
+No keywords needed. No limits. Export millions of businesses in 2 clicks. [**Try it free →**](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fscrap.io%3Futm_medium%3Dads%26utm_source%3Dgithub_gosom_gmap_scraper)
 
 ---
 
 ## SearchApi
 
-[Visit SearchApi](https://www.searchapi.io/google-maps?via=gosom&utm_source=github&utm_medium=sponsorship&utm_campaign=gosom) — Google Maps API for SERP scraping
+[Visit SearchApi](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fwww.searchapi.io%2Fgoogle-maps%3Fvia%3Dgosom%26utm_source%3Dgithub%26utm_medium%3Dsponsorship%26utm_campaign%3Dgosom) — Google Maps API for SERP scraping
 
-[![SearchApi](./img/searchapi_google_maps.png)](https://www.searchapi.io/google-maps?via=gosom&utm_source=github&utm_medium=sponsorship&utm_campaign=gosom)
+[![SearchApi](./img/searchapi_google_maps.png)](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fwww.searchapi.io%2Fgoogle-maps%3Fvia%3Dgosom%26utm_source%3Dgithub%26utm_medium%3Dsponsorship%26utm_campaign%3Dgosom)
 
-Real-time Google Maps data with a simple integration. [**Explore the API →**](https://www.searchapi.io/google-maps?via=gosom&utm_source=github&utm_medium=sponsorship&utm_campaign=gosom)
+Real-time Google Maps data with a simple integration. [**Explore the API →**](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fwww.searchapi.io%2Fgoogle-maps%3Fvia%3Dgosom%26utm_source%3Dgithub%26utm_medium%3Dsponsorship%26utm_campaign%3Dgosom)
 
 ---
 
 ## SerpApi
 
-[Visit SerpApi](https://serpapi.com/?utm_source=google-maps-scraper) — Google Maps API and 30+ search engine APIs
+[Visit SerpApi](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fserpapi.com%2F%3Futm_source%3Dgoogle-maps-scraper) — Google Maps API and 30+ search engine APIs
 
-[![SerpApi](./img/SerpApi-banner.png)](https://serpapi.com/?utm_source=google-maps-scraper)
+[![SerpApi](./img/SerpApi-banner.png)](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fserpapi.com%2F%3Futm_source%3Dgoogle-maps-scraper)
 
-Fast, reliable, and scalable. Used by Fortune 500 companies. [**View all APIs →**](https://serpapi.com/search-api)
+Fast, reliable, and scalable. Used by Fortune 500 companies. [**View all APIs →**](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fserpapi.com%2Fsearch-api)
 
 ---
 
 ## TalorData
 
-[Visit TalorData](https://talordata.com/?campaignid=f01u8cHondg2qA47&utm_source=github&utm_term=googlemaps) — Fast SERP API for Google Maps and Search Data
+[Visit TalorData](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Ftalordata.com%2F%3Fcampaignid%3Df01u8cHondg2qA47%26utm_source%3Dgithub%26utm_term%3Dgooglemaps) — Fast SERP API for Google Maps and Search Data
 
-[![TalorData](./img/talordata.png)](https://talordata.com/?campaignid=f01u8cHondg2qA47&utm_source=github&utm_term=googlemaps)
+[![TalorData](./img/talordata.png)](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Ftalordata.com%2F%3Fcampaignid%3Df01u8cHondg2qA47%26utm_source%3Dgithub%26utm_term%3Dgooglemaps)
 
-Real-time SERP data APIs for Google Maps and search results, with structured JSON / HTML responses and 1,000 free API responses to start. [**Start using TalorData →**](https://talordata.com/?campaignid=f01u8cHondg2qA47&utm_source=github&utm_term=googlemaps) | [Learn more](talordata.md)
+Real-time SERP data APIs for Google Maps and search results, with structured JSON / HTML responses and 1,000 free API responses to start. [**Start using TalorData →**](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Ftalordata.com%2F%3Fcampaignid%3Df01u8cHondg2qA47%26utm_source%3Dgithub%26utm_term%3Dgooglemaps) | [Learn more](talordata.md)
 
 ---
 
