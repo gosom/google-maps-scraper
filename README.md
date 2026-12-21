@@ -619,7 +619,7 @@ Core Options:
   -json              Output JSON Lines (one business per line) instead of CSV
   -skip-existing     Skip places already saved in the SQLite database
   -sqlite            Save places to a SQLite database specified by -results
-  -resume            Resume a CLI file scrape by appending missing places
+  -resume            Resume CLI searches (fast mode requires SQLite)
   -depth int         Max scrolls or fast-mode batches (default: 10)
   -c int             Concurrency level (default: half of CPU cores)
 
@@ -699,7 +699,7 @@ Searches still run. When a result matches a saved place, the scraper links the n
 
 Overlapping searches can still fetch a place concurrently before the first result is saved. A listing without a recognizable ID or link may need to be opened first.
 
-SQLite output requires a file and cannot be combined with `-json`, `-resume`, `-writer` or `-leadsdb-api-key`.
+SQLite output requires a file and cannot be combined with `-json`, `-writer` or `-leadsdb-api-key`.
 
 </details>
 
@@ -718,9 +718,26 @@ Use `-resume` to continue a CLI file scrape after a crash or manual stop:
   -depth 10
 ```
 
-Resume mode reads the existing CSV or JSONL results file, appends new results, and skips places that were already written. It also writes completed input queries to `<results>.resume.json`; future resume runs use that sidecar file to skip fully completed queries.
+For CSV and JSONL, resume requires detailed mode. The scraper reads the existing file, appends missing places and tracks completed queries in `<results>.resume.json`.
 
-`-resume` is only supported with regular file output. It requires `-results` to be a file path and does not support `stdout`, `-writer`, or `-fast-mode`. Resume runs should use the same input and scrape options as the original run.
+For SQLite, include `-resume` on the first run and repeat the same command after an interruption.
+
+```bash
+./google-maps-scraper -input queries.txt -sqlite -results businesses.db -resume
+```
+
+Fast mode also supports SQLite resume. Each query gets a checkpoint after the final batch and all earlier batches have been saved. An interrupted query starts at the first batch on the next run.
+
+```bash
+./google-maps-scraper -input queries.txt -sqlite -results businesses.db -resume \
+  -fast-mode -geo 39.7392,-104.9903 -depth 5 -skip-existing
+```
+
+SQLite records completed queries and individual grid cells in `completed_searches` after their results are committed. Unfinished searches restart from the beginning. Add `-skip-existing` from the first run to avoid fetching places already stored in the database, including those from other queries.
+
+Changing the mode, query, input ID, search center, zoom, fast-mode radius, depth, language, strict grid bounds, or extraction options creates a separate checkpoint. Omit `-resume` to run all searches again.
+
+`-resume` requires `-results` to be a file path and does not support `stdout` or `-writer`. Resume runs should use the same input and scrape options as the original run.
 
 </details>
 <a id="using-proxies"></a>

@@ -38,6 +38,8 @@ type SearchJob struct {
 	params                  *MapSearchParams
 	maxDepth                int
 	batch                   int
+	priorResults            int
+	CompletionTracker       CompletionTracker
 	seen                    *IdentitySet
 	extractEmail            bool
 	ExitMonitor             exiter.Exiter
@@ -88,6 +90,12 @@ func WithSearchJobWriterManagedCompletion() SearchJobOptions {
 	return func(j *SearchJob) {
 		j.WriterManagedCompletion = true
 	}
+}
+
+// CheckpointKey identifies the fast search across all its HTTP batches.
+func (j *SearchJob) CheckpointKey() string {
+	return fmt.Sprintf("fast:%q:%q:%q:%v:%d:%t", j.inputID(), j.params.Query, j.params.Hl,
+		j.params.Location, j.maxDepth, j.extractEmail)
 }
 
 func (j *SearchJob) ProcessOnFetchError() bool {
@@ -155,10 +163,19 @@ func (j *SearchJob) Process(ctx context.Context, resp *scrapemate.Response) (_ a
 		enrichBatchEmails(ctx, entries)
 	}
 
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err
+	}
+
 	var next []scrapemate.IJob
 	if rawCount >= searchBatchSize && newCount > 0 && j.batch+1 < j.maxDepth {
-		next = []scrapemate.IJob{j.nextBatch(seen)}
+		next = []scrapemate.IJob{j.nextBatch(seen, len(entries))}
 		continuing = true
+	} else if j.CompletionTracker != nil {
+		// Earlier batches may still be queued for writing when discovery ends.
+		if err := j.CompletionTracker.SeedDiscovered(j.inputID(), j.priorResults+len(entries)); err != nil {
+			return nil, nil, err
+		}
 	}
 
 	if j.ExitMonitor != nil {
@@ -226,11 +243,12 @@ func (j *SearchJob) inputID() string {
 	return j.ID
 }
 
-func (j *SearchJob) nextBatch(seen *IdentitySet) *SearchJob {
+func (j *SearchJob) nextBatch(seen *IdentitySet, results int) *SearchJob {
 	next := *j
 	next.ID = uuid.NewV4().String()
 	next.ParentID = j.inputID()
 	next.batch++
+	next.priorResults += results
 	next.seen = seen
 	next.URLParams = buildGoogleMapsParams(j.params, next.batch*searchBatchSize)
 

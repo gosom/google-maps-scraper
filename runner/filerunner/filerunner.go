@@ -67,8 +67,8 @@ func newRunner(cfg *runner.Config, writer scrapemate.ResultWriter) (_ runner.Run
 			return nil, errors.New("-sqlite requires -results to be a file path")
 		}
 
-		if cfg.JSON || cfg.Resume || cfg.CustomWriter != "" || cfg.LeadsDBAPIKey != "" {
-			return nil, errors.New("-sqlite cannot be combined with -json, -resume, -writer or -leadsdb-api-key")
+		if cfg.JSON || cfg.CustomWriter != "" || cfg.LeadsDBAPIKey != "" {
+			return nil, errors.New("-sqlite cannot be combined with -json, -writer or -leadsdb-api-key")
 		}
 	}
 
@@ -87,16 +87,18 @@ func newRunner(cfg *runner.Config, writer scrapemate.ResultWriter) (_ runner.Run
 	}
 
 	if cfg.Resume {
-		if cfg.FastMode {
-			return nil, fmt.Errorf("-resume does not support fast mode")
+		if cfg.FastMode && !cfg.SQLite {
+			return nil, fmt.Errorf("-resume with -fast-mode requires -sqlite")
 		}
 
 		if cfg.ResultsFile == stdoutPath {
 			return nil, fmt.Errorf("-resume requires -results to be a file path")
 		}
 
-		if err := validateResumeFiles(cfg.ResultsFile); err != nil {
-			return nil, err
+		if !cfg.SQLite {
+			if err := validateResumeFiles(cfg.ResultsFile); err != nil {
+				return nil, err
+			}
 		}
 
 		if cfg.CustomWriter != "" {
@@ -164,7 +166,7 @@ func (r *fileRunner) Run(ctx context.Context) (err error) {
 
 	dedup := deduper.New()
 
-	if r.cfg.Resume {
+	if r.resumeDedup != nil {
 		dedup = r.resumeDedup
 	}
 
@@ -218,12 +220,27 @@ func (r *fileRunner) Run(ctx context.Context) (err error) {
 		return err
 	}
 
-	exitMonitor.SetSeedCount(len(seedJobs))
-
 	ctx, stop := context.WithCancelCause(ctx)
 
 	cancel := func() { stop(nil) }
 	defer cancel()
+
+	if r.sqlite != nil && r.cfg.Resume {
+		total := len(seedJobs)
+
+		seedJobs, err = r.sqlite.pendingSeeds(ctx, seedJobs, stop)
+		if err != nil {
+			return err
+		}
+
+		fmt.Fprintf(os.Stderr, "SQLite resume: pending=%d total=%d\n", len(seedJobs), total)
+	}
+
+	if len(seedJobs) == 0 {
+		return nil
+	}
+
+	exitMonitor.SetSeedCount(len(seedJobs))
 
 	if r.sqlite != nil {
 		r.sqlite.stop = cancel
@@ -239,8 +256,14 @@ func (r *fileRunner) Run(ctx context.Context) (err error) {
 		return r.sqlite.err
 	}
 
-	if cause := context.Cause(ctx); r.cfg.SkipExisting && cause != nil && !errors.Is(cause, context.Canceled) {
+	if cause := context.Cause(ctx); r.sqlite != nil && cause != nil && !errors.Is(cause, context.Canceled) {
 		return cause
+	}
+
+	if err == nil && r.sqlite != nil && r.sqlite.checkpoints != nil {
+		if n := len(r.sqlite.checkpoints.pending); n > 0 {
+			return fmt.Errorf("%d SQLite searches incomplete, rerun with -resume", n)
+		}
 	}
 
 	return err
