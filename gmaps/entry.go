@@ -132,6 +132,7 @@ type Entry struct {
 	UserReviewsExtended []Review          `json:"user_reviews_extended"`
 	Emails              []string          `json:"emails"`
 	ReviewCollection    *ReviewCollection `json:"review_collection,omitempty"`
+	SocialLinks         []string          `json:"social_links,omitempty"`
 }
 
 // entryAlias is used inside Marshal/UnmarshalJSON to avoid infinite recursion
@@ -272,6 +273,7 @@ func (e *Entry) CsvHeaders() []string {
 		"user_reviews_extended",
 		"emails",
 		"review_collection",
+		"social_links",
 	}
 }
 
@@ -314,6 +316,7 @@ func (e *Entry) CsvRow() []string {
 		stringify(e.UserReviewsExtended),
 		stringSliceToString(e.Emails),
 		stringify(e.ReviewCollection),
+		stringSliceToString(e.SocialLinks),
 	}
 }
 

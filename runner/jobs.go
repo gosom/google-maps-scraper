@@ -22,7 +22,7 @@ import (
 type seedJobConfig struct {
 	completedInputSkipper func(string) bool
 	completionTracker     gmaps.CompletionTracker
-	deterministicIDs      bool
+	seedIDPrefix          string
 }
 
 // SeedJobOption configures seed job creation.
@@ -44,9 +44,12 @@ func WithCompletionTracker(tracker gmaps.CompletionTracker) SeedJobOption {
 
 // WithDeterministicSeedIDs derives stable IDs for input lines without custom IDs.
 func WithDeterministicSeedIDs() SeedJobOption {
-	return func(cfg *seedJobConfig) {
-		cfg.deterministicIDs = true
-	}
+	return WithSeedIDPrefix("resume:")
+}
+
+// WithSeedIDPrefix generates stable input IDs with the given prefix.
+func WithSeedIDPrefix(prefix string) SeedJobOption {
+	return func(cfg *seedJobConfig) { cfg.seedIDPrefix = prefix }
 }
 
 func CreateSeedJobs(
@@ -124,8 +127,8 @@ func CreateSeedJobs(
 		query := q.text
 		id := q.id
 
-		if createCfg.deterministicIDs && id == "" {
-			id = deterministicSeedID(query)
+		if createCfg.seedIDPrefix != "" && id == "" {
+			id = createCfg.deterministicSeedID(query)
 		}
 
 		if createCfg.completedInputSkipper != nil && createCfg.completedInputSkipper(id) {
@@ -226,10 +229,10 @@ func CreateGridSeedJobs(
 			cellID := uuid.NewV4().String()
 
 			switch {
-			case createCfg.deterministicIDs && queryID != "":
-				cellID = deterministicSeedID(queryID, cell.GeoCoordinates())
-			case createCfg.deterministicIDs:
-				cellID = deterministicSeedID(queryText, cell.GeoCoordinates())
+			case createCfg.seedIDPrefix != "" && queryID != "":
+				cellID = createCfg.deterministicSeedID(queryID, cell.GeoCoordinates())
+			case createCfg.seedIDPrefix != "":
+				cellID = createCfg.deterministicSeedID(queryText, cell.GeoCoordinates())
 			case queryID != "":
 				cellID = fmt.Sprintf("%s-%s", queryID, cellID)
 			}
@@ -278,14 +281,14 @@ func newSeedJobConfig(opts ...SeedJobOption) seedJobConfig {
 	return cfg
 }
 
-func deterministicSeedID(parts ...string) string {
+func (cfg seedJobConfig) deterministicSeedID(parts ...string) string {
 	hash := sha256.New()
 	for _, part := range parts {
 		_, _ = hash.Write([]byte(part))
 		_, _ = hash.Write([]byte{0})
 	}
 
-	return fmt.Sprintf("resume:%x", hash.Sum(nil))
+	return fmt.Sprintf("%s%x", cfg.seedIDPrefix, hash.Sum(nil))
 }
 
 // query holds a parsed input line.

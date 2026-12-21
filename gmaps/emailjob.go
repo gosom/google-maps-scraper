@@ -137,6 +137,8 @@ func (j *EmailExtractJob) extractEmails(resp *scrapemate.Response) {
 		}
 	}
 
+	j.Entry.collectSocialLinks(doc)
+
 	j.Entry.Emails = docEmailExtractor(doc)
 	if len(j.Entry.Emails) == 0 {
 		j.Entry.Emails = regexEmailExtractor(resp.Body)

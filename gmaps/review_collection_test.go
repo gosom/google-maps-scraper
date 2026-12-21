@@ -133,7 +133,7 @@ func TestPlaceProcessMergesNetworkAndDOMReviewsAndReportsLimitedAccess(t *testin
 	require.Equal(t, len(base.UserReviews)+1, entry.ReviewCollection.Collected)
 	require.Len(t, entry.UserReviewsExtended, 1)
 	require.Equal(t, len(entry.CsvHeaders()), len(entry.CsvRow()))
-	require.Equal(t, "review_collection", entry.CsvHeaders()[len(entry.CsvHeaders())-1])
+	require.Equal(t, "review_collection", entry.CsvHeaders()[36])
 
 	encoded, err := json.Marshal(entry)
 	require.NoError(t, err)

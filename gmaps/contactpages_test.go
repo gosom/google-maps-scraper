@@ -124,7 +124,26 @@ func TestEmailContactFallback(t *testing.T) {
 		pages      map[string]string
 		wantPaths  []string
 		wantEmails []string
+		wantLinks  []string
 	}{
+		{
+			name: "merge profiles across pages without following them",
+			home: `<a href="//www.instagram.com/cafe/?ref=home">IG</a><a href="/contact">Contact</a>
+				<a href="https://facebook.com/sharer.php?u=abc">Share</a>
+				<a href="https://instagram.com.evil.test/cafe">Fake</a>
+				<a href="https://x.com/intent/tweet">Share</a>
+				<a href="https://youtube.com/watch?v=123">Video</a>`,
+			pages: map[string]string{"/contact": `<a href="https://instagram.com/cafe">IG</a>
+				<a href="https://linkedin.com/company/cafe/">LinkedIn</a>
+				<a href="https://twitter.com/cafe#top">Twitter</a>
+				<a href="https://facebook.com/cafe">Facebook</a>
+				<a href="https://youtube.com/@cafe">YouTube</a>
+				<a href="https://tiktok.com/@cafe">TikTok</a> contact@example.org`},
+			wantPaths:  []string{"/", "/contact"},
+			wantEmails: []string{"contact@example.org"},
+			wantLinks: []string{"https://instagram.com/cafe", "https://linkedin.com/company/cafe",
+				"https://x.com/cafe", "https://facebook.com/cafe", "https://youtube.com/@cafe", "https://tiktok.com/@cafe"},
+		},
 		{
 			name:       "homepage email prevents fallback",
 			home:       `<a href="mailto:home@example.org">Email</a><a href="/contact">Contact</a>`,
@@ -229,6 +248,7 @@ func TestEmailContactFallback(t *testing.T) {
 
 			require.Equal(t, tc.wantPaths, paths)
 			require.Equal(t, tc.wantEmails, entry.Emails)
+			require.Equal(t, tc.wantLinks, entry.SocialLinks)
 			require.Equal(t, 1, tracker.completed)
 		})
 	}

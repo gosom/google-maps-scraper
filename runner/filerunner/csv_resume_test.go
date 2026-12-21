@@ -23,7 +23,7 @@ func TestResumePreservesCSVSchemaBeforeReviewMetadata(t *testing.T) {
 	entry := &gmaps.Entry{ID: "old-input", Title: "Old place", PlaceID: "old-place"}
 	headers, row := entry.CsvHeaders(), entry.CsvRow()
 	// Older files do not have the appended review_collection column.
-	headers, row = headers[:len(headers)-1], row[:len(row)-1]
+	headers, row = headers[:36], row[:36]
 	file, err := os.Create(path)
 	require.NoError(t, err)
 	require.NoError(t, csv.NewWriter(file).WriteAll([][]string{headers, row}))
