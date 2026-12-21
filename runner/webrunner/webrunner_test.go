@@ -82,15 +82,19 @@ func TestScrapeJobMarksFailedOnError(t *testing.T) {
 		{name: "scraper", latitude: "37.77", startErr: errors.New("scraper failed"), wantError: "scraper failed"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			ctx := context.Background()
 			data := t.TempDir()
 			svc := web.NewService(&memoryJobRepo{}, data)
+
 			job := web.Job{
 				ID:     "job-error",
 				Status: web.StatusPending,
 				Data: web.JobData{
 					Keywords: []string{"coffee"},
 					FastMode: true,
+					Depth:    1,
 					Lat:      tc.latitude,
 					Lon:      "-122.42",
 					Zoom:     15,
@@ -99,11 +103,13 @@ func TestScrapeJobMarksFailedOnError(t *testing.T) {
 			if err := svc.Create(ctx, &job); err != nil {
 				t.Fatal(err)
 			}
+
 			if tc.blockCSV {
 				if err := os.Mkdir(filepath.Join(data, job.ID+".csv"), 0o700); err != nil {
 					t.Fatal(err)
 				}
 			}
+
 			w := &webrunner{
 				svc: svc,
 				cfg: &runner.Config{DataFolder: data},
@@ -114,10 +120,12 @@ func TestScrapeJobMarksFailedOnError(t *testing.T) {
 			if err := w.scrapeJob(ctx, &job); err == nil || !strings.Contains(err.Error(), tc.wantError) {
 				t.Fatalf("scrapeJob() error = %v, want %q", err, tc.wantError)
 			}
+
 			stored, err := svc.Get(ctx, job.ID)
 			if err != nil {
 				t.Fatal(err)
 			}
+
 			if stored.Status != web.StatusFailed {
 				t.Fatalf("stored status = %q, want %q", stored.Status, web.StatusFailed)
 			}
