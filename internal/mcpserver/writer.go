@@ -9,7 +9,6 @@ import (
 	"github.com/gosom/scrapemate"
 
 	"github.com/gosom/google-maps-scraper/gmaps"
-	"github.com/gosom/google-maps-scraper/runner/resume"
 )
 
 type jobWriter struct {
@@ -18,7 +17,7 @@ type jobWriter struct {
 	ctx       context.Context
 	dir       string
 	job       *job
-	ids       *resume.IdentitySet
+	ids       *gmaps.IdentitySet
 	json      *json.Encoder
 	csv       *csv.Writer
 	err       error
@@ -60,18 +59,9 @@ func (w *jobWriter) writeResult(data any) error {
 }
 
 func (w *jobWriter) writeEntry(entry *gmaps.Entry) error {
-	if entry == nil || entry.Title == "" || !w.job.Plan.contains(entry) || w.ids.HasEntry(entry) {
+	if entry == nil || entry.Title == "" || !w.job.Plan.contains(entry) || !w.ids.AddSearchResult(entry) {
 		return nil
 	}
-
-	if resume.EntryIdentity(entry) == "" {
-		fallback := fmt.Sprintf("%s|%s|%f|%f", entry.Title, entry.Address, entry.Latitude, entry.Longtitude)
-		if !w.ids.AddIfNotExists(w.ctx, fallback) {
-			return nil
-		}
-	}
-
-	w.ids.AddEntry(entry)
 
 	if w.cellLimit > 0 && w.job.Count >= w.cellLimit {
 		if len(w.overflow) < w.job.Plan.Limit {

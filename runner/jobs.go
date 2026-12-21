@@ -108,6 +108,7 @@ func CreateSeedJobs(
 		}
 	}
 
+	gmapOpts := createCfg.gmapOptions(dedup, exitMonitor, extraReviews)
 	scanner := bufio.NewScanner(r)
 
 	for scanner.Scan() {
@@ -134,25 +135,7 @@ func CreateSeedJobs(
 		var job scrapemate.IJob
 
 		if !fastmode {
-			opts := []gmaps.GmapJobOptions{}
-
-			if dedup != nil {
-				opts = append(opts, gmaps.WithDeduper(dedup))
-			}
-
-			if exitMonitor != nil {
-				opts = append(opts, gmaps.WithExitMonitor(exitMonitor))
-			}
-
-			if extraReviews {
-				opts = append(opts, gmaps.WithExtraReviews())
-			}
-
-			if createCfg.completionTracker != nil {
-				opts = append(opts, gmaps.WithGmapCompletionTracker(createCfg.completionTracker))
-			}
-
-			job = gmaps.NewGmapJob(id, langCode, query, maxDepth, email, geoCoordinates, zoom, opts...)
+			job = gmaps.NewGmapJob(id, langCode, query, maxDepth, email, geoCoordinates, zoom, gmapOpts...)
 		} else {
 			jparams := gmaps.MapSearchParams{
 				Location: gmaps.MapLocation{
@@ -227,6 +210,8 @@ func CreateGridSeedJobs(
 		return nil, fmt.Errorf("no queries found in input")
 	}
 
+	gmapOpts := createCfg.gmapOptions(dedup, exitMonitor, extraReviews)
+
 	var jobs []scrapemate.IJob
 
 	for _, q := range queries {
@@ -250,24 +235,6 @@ func CreateGridSeedJobs(
 				continue
 			}
 
-			opts := []gmaps.GmapJobOptions{}
-
-			if dedup != nil {
-				opts = append(opts, gmaps.WithDeduper(dedup))
-			}
-
-			if exitMonitor != nil {
-				opts = append(opts, gmaps.WithExitMonitor(exitMonitor))
-			}
-
-			if extraReviews {
-				opts = append(opts, gmaps.WithExtraReviews())
-			}
-
-			if createCfg.completionTracker != nil {
-				opts = append(opts, gmaps.WithGmapCompletionTracker(createCfg.completionTracker))
-			}
-
 			job := gmaps.NewGmapJob(
 				cellID,
 				langCode,
@@ -276,7 +243,7 @@ func CreateGridSeedJobs(
 				email,
 				cell.GeoCoordinates(),
 				zoom,
-				opts...,
+				gmapOpts...,
 			)
 
 			jobs = append(jobs, job)
@@ -284,6 +251,19 @@ func CreateGridSeedJobs(
 	}
 
 	return jobs, nil
+}
+
+func (cfg seedJobConfig) gmapOptions(dedup deduper.Deduper, monitor exiter.Exiter, extraReviews bool) []gmaps.GmapJobOptions {
+	opts := []gmaps.GmapJobOptions{
+		gmaps.WithDeduper(dedup),
+		gmaps.WithExitMonitor(monitor),
+		gmaps.WithGmapCompletionTracker(cfg.completionTracker),
+	}
+	if extraReviews {
+		opts = append(opts, gmaps.WithExtraReviews())
+	}
+
+	return opts
 }
 
 func newSeedJobConfig(opts ...SeedJobOption) seedJobConfig {

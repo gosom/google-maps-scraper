@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"maps"
 	"net/http"
 	"uuid"
 
@@ -37,7 +36,7 @@ type SearchJob struct {
 	params                  *MapSearchParams
 	maxDepth                int
 	batch                   int
-	seen                    map[string]struct{}
+	seen                    *IdentitySet
 	ExitMonitor             exiter.Exiter
 	WriterManagedCompletion bool
 }
@@ -151,41 +150,21 @@ func (j *SearchJob) Process(ctx context.Context, resp *scrapemate.Response) (_ a
 	return entries, next, nil
 }
 
-func (j *SearchJob) uniqueEntries(entries []*Entry) (unique []*Entry, seen map[string]struct{}) {
+func (j *SearchJob) uniqueEntries(entries []*Entry) (unique []*Entry, seen *IdentitySet) {
 	// Each continuation owns a snapshot, so processing a response never mutates its parent.
-	seen = maps.Clone(j.seen)
-	if seen == nil {
-		seen = make(map[string]struct{}, len(entries))
-	}
+	seen = j.seen.Clone()
 
 	unique = make([]*Entry, 0, len(entries))
 	for _, entry := range entries {
-		if entry.Title == "" {
+		if entry.Title == "" || !seen.AddSearchResult(entry) {
 			continue
 		}
 
-		key := searchEntryIdentity(entry)
-		if _, exists := seen[key]; exists {
-			continue
-		}
-
-		seen[key] = struct{}{}
 		entry.ID = j.inputID()
 		unique = append(unique, entry)
 	}
 
 	return unique, seen
-}
-
-func searchEntryIdentity(entry *Entry) string {
-	switch {
-	case entry.PlaceID != "":
-		return "place:" + entry.PlaceID
-	case entry.DataID != "":
-		return "data:" + entry.DataID
-	default:
-		return fmt.Sprintf("business:%q:%q:%.7f:%.7f", entry.Title, entry.Address, entry.Latitude, entry.Longtitude)
-	}
 }
 
 func (j *SearchJob) inputID() string {
@@ -196,7 +175,7 @@ func (j *SearchJob) inputID() string {
 	return j.ID
 }
 
-func (j *SearchJob) nextBatch(seen map[string]struct{}) *SearchJob {
+func (j *SearchJob) nextBatch(seen *IdentitySet) *SearchJob {
 	next := *j
 	next.ID = uuid.NewV4().String()
 	next.ParentID = j.inputID()

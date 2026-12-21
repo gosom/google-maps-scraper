@@ -12,7 +12,6 @@ import (
 	"github.com/gosom/scrapemate"
 
 	"github.com/gosom/google-maps-scraper/gmaps"
-	"github.com/gosom/google-maps-scraper/runner/resume"
 )
 
 func TestJobWriterPublishesRowsBeforeSearchEnds(t *testing.T) {
@@ -22,7 +21,7 @@ func TestJobWriterPublishesRowsBeforeSearchEnds(t *testing.T) {
 	var jsonOutput, csvOutput bytes.Buffer
 
 	writer := &jobWriter{
-		ctx: t.Context(), dir: dir, job: &j, ids: resume.NewIdentitySet(),
+		ctx: t.Context(), dir: dir, job: &j, ids: gmaps.NewIdentitySet(),
 		json: json.NewEncoder(&jsonOutput), csv: csv.NewWriter(&csvOutput),
 	}
 	results := make(chan scrapemate.Result)
@@ -66,7 +65,7 @@ func TestJobWriterReservesResultSlotsForLaterCells(t *testing.T) {
 	var output bytes.Buffer
 
 	writer := &jobWriter{
-		ctx: t.Context(), dir: t.TempDir(), job: &j, ids: resume.NewIdentitySet(),
+		ctx: t.Context(), dir: t.TempDir(), job: &j, ids: gmaps.NewIdentitySet(),
 		json: json.NewEncoder(&output), csv: csv.NewWriter(&bytes.Buffer{}), cellLimit: 2,
 	}
 
