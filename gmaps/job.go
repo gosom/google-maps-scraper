@@ -34,6 +34,7 @@ type GmapJob struct {
 	ExitMonitor             exiter.Exiter
 	ExtractExtraReviews     bool
 	WriterManagedCompletion bool
+	SkipPlace               func(context.Context, *Entry) bool
 	CompletionTracker       CompletionTracker
 }
 
@@ -134,6 +135,10 @@ func (j *GmapJob) Process(ctx context.Context, resp *scrapemate.Response) (_ any
 		resp.Body = nil
 	}()
 
+	if resp.Error == nil && resp.StatusCode >= http.StatusBadRequest {
+		resp.Error = fmt.Errorf("search returned HTTP %d", resp.StatusCode)
+	}
+
 	if resp.Error != nil {
 		if j.ExitMonitor != nil {
 			j.ExitMonitor.IncrSeedCompleted(1)
@@ -164,12 +169,19 @@ func (j *GmapJob) Process(ctx context.Context, resp *scrapemate.Response) (_ any
 
 	var next []scrapemate.IJob
 
+	var skipped int
+
 	addPlace := func(link string) {
 		if link == "" {
 			return
 		}
 
 		if j.Deduper != nil && !j.Deduper.AddIfNotExists(ctx, placeURLKey(link)) {
+			return
+		}
+
+		if j.SkipPlace != nil && j.SkipPlace(ctx, discoveredPlace(j.ID, link)) {
+			skipped++
 			return
 		}
 
@@ -184,16 +196,23 @@ func (j *GmapJob) Process(ctx context.Context, resp *scrapemate.Response) (_ any
 		})
 	}
 
+	// A zero-result search can checkpoint here. Do this before the exit monitor cancels the run.
+	if j.CompletionTracker != nil && ctx.Err() == nil {
+		if err := j.CompletionTracker.SeedDiscovered(j.ID, len(next)); err != nil {
+			if j.ExitMonitor != nil {
+				j.ExitMonitor.IncrSeedCompleted(1)
+			}
+
+			return nil, nil, err
+		}
+	}
+
 	if j.ExitMonitor != nil {
 		j.ExitMonitor.IncrPlacesFound(len(next))
 		j.ExitMonitor.IncrSeedCompleted(1)
 	}
 
-	if j.CompletionTracker != nil {
-		_ = j.CompletionTracker.SeedDiscovered(j.ID, len(next))
-	}
-
-	log.Info(fmt.Sprintf("%d places found", len(next)))
+	log.Info(fmt.Sprintf("%d places found", len(next)+skipped), "skipped", skipped)
 
 	return nil, next, nil
 }

@@ -81,7 +81,7 @@ func TestNewRejectsResumeWithLeadsDB(t *testing.T) {
 	require.ErrorContains(t, err, "-resume does not support LeadsDB output")
 }
 
-func TestNewRejectsResumeWithFastMode(t *testing.T) {
+func TestNewRejectsFastResumeWithoutSQLite(t *testing.T) {
 	t.Parallel()
 
 	cfg := &runner.Config{
@@ -94,7 +94,7 @@ func TestNewRejectsResumeWithFastMode(t *testing.T) {
 
 	_, err := filerunner.New(cfg)
 
-	require.ErrorContains(t, err, "-resume does not support fast mode")
+	require.ErrorContains(t, err, "-resume with -fast-mode requires -sqlite")
 }
 
 func TestNewResumeOpensResultsFileForAppend(t *testing.T) {

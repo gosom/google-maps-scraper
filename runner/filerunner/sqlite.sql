@@ -35,6 +35,11 @@ CREATE TABLE IF NOT EXISTS place_inputs (
     PRIMARY KEY (input_id, place_id)
 );
 
+CREATE TABLE IF NOT EXISTS completed_searches (
+    search_id TEXT PRIMARY KEY NOT NULL,
+    completed_at INTEGER NOT NULL DEFAULT (unixepoch())
+);
+
 -- Older SQLite runs used the resume prefix followed by a lowercase SHA-256 digest.
 UPDATE places
 SET data = json_set(data, '$.input_id', 'input:' || substr(data ->> '$.input_id', 8))

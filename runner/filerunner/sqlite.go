@@ -12,16 +12,21 @@ import (
 	"github.com/gosom/scrapemate"
 	_ "modernc.org/sqlite" // Register the SQLite driver.
 
+	"github.com/gosom/google-maps-scraper/deduper"
 	"github.com/gosom/google-maps-scraper/gmaps"
+	"github.com/gosom/google-maps-scraper/grid"
 )
 
 //go:embed sqlite.sql
 var sqliteSchema string
 
 type sqliteWriter struct {
-	db   *sql.DB
-	stop context.CancelFunc
-	err  error
+	db           *sql.DB
+	skipExisting bool
+	bounds       *grid.BoundingBox
+	checkpoints  *sqliteCheckpoints
+	stop         context.CancelFunc
+	err          error
 }
 
 func newSQLiteWriter(path string) (*sqliteWriter, error) {
@@ -39,6 +44,32 @@ func newSQLiteWriter(path string) (*sqliteWriter, error) {
 	}
 
 	return &sqliteWriter{db: db}, nil
+}
+
+func (w *sqliteWriter) configureSeeds(seedJobs []scrapemate.IJob, stop context.CancelCauseFunc) {
+	var skip func(context.Context, *gmaps.Entry) bool
+	if w.skipExisting {
+		skip = func(ctx context.Context, entry *gmaps.Entry) bool {
+			found, err := w.linkExisting(ctx, entry)
+			if err != nil {
+				stop(fmt.Errorf("check SQLite place: %w", err))
+				return true
+			}
+
+			return found
+		}
+	}
+
+	// Record every input that found a place, even when queries overlap.
+	for _, seed := range seedJobs {
+		switch job := seed.(type) {
+		case *gmaps.GmapJob:
+			job.Deduper = deduper.New()
+			job.SkipPlace = skip
+		case *gmaps.SearchJob:
+			job.SkipPlace = skip
+		}
+	}
 }
 
 func (w *sqliteWriter) Run(ctx context.Context, in <-chan scrapemate.Result) error {
@@ -86,23 +117,79 @@ func (w *sqliteWriter) write(ctx context.Context, data any) error {
 			return errors.New("nil place entry")
 		}
 
-		if err := savePlace(ctx, tx, entry); err != nil {
+		if w.bounds != nil && !w.bounds.Contains(entry.Latitude, entry.Longtitude) {
+			continue
+		}
+
+		if err := w.savePlace(ctx, tx, entry); err != nil {
 			return err
 		}
 	}
 
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+
+	// Count strict-grid exclusions too. A crash before the checkpoint simply replays the search.
+	if w.checkpoints != nil {
+		for _, entry := range entries {
+			if err := w.checkpoints.ResultPersisted(entry.ID, nil); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
 }
 
-func savePlace(ctx context.Context, tx *sql.Tx, entry *gmaps.Entry) error {
-	data, err := json.Marshal(entry)
+// linkExisting records the query before suppressing a saved result.
+func (w *sqliteWriter) linkExisting(ctx context.Context, entry *gmaps.Entry) (bool, error) {
+	tx, err := w.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	id, err := findPlace(ctx, tx, entry.Identities())
+	if err != nil || id == 0 {
+		return false, err
+	}
+
+	if err := w.linkSaved(ctx, tx, entry.ID, id); err != nil {
+		return false, err
+	}
+
+	return true, tx.Commit()
+}
+
+// A skipped place keeps its stored coordinates, including when matched only after fetching details.
+func (w *sqliteWriter) linkSaved(ctx context.Context, tx *sql.Tx, inputID string, id int64) error {
+	if w.bounds != nil {
+		var lat, lon float64
+
+		err := tx.QueryRowContext(ctx, "SELECT latitude, longitude FROM places WHERE id = ?", id).Scan(&lat, &lon)
+		if err != nil || !w.bounds.Contains(lat, lon) {
+			return err
+		}
+	}
+
+	return linkInput(ctx, tx, inputID, id)
+}
+
+func (w *sqliteWriter) savePlace(ctx context.Context, tx *sql.Tx, entry *gmaps.Entry) error {
+	keys := entry.Identities()
+
+	id, err := findPlace(ctx, tx, keys)
 	if err != nil {
 		return err
 	}
 
-	keys := entry.Identities()
+	// Another job may have saved this place since discovery.
+	if id != 0 && w.skipExisting {
+		return w.linkSaved(ctx, tx, entry.ID, id)
+	}
 
-	id, err := findPlace(ctx, tx, keys)
+	data, err := json.Marshal(entry)
 	if err != nil {
 		return err
 	}
@@ -125,10 +212,16 @@ func savePlace(ctx context.Context, tx *sql.Tx, entry *gmaps.Entry) error {
 		}
 	}
 
-	if entry.ID != "" {
-		_, err = tx.ExecContext(ctx, `INSERT INTO place_inputs(input_id, place_id)
-			VALUES (?, ?) ON CONFLICT DO NOTHING`, entry.ID, id)
+	return linkInput(ctx, tx, entry.ID, id)
+}
+
+func linkInput(ctx context.Context, tx *sql.Tx, inputID string, id int64) error {
+	if inputID == "" {
+		return nil
 	}
+
+	_, err := tx.ExecContext(ctx, `INSERT INTO place_inputs(input_id, place_id)
+		VALUES (?, ?) ON CONFLICT DO NOTHING`, inputID, id)
 
 	return err
 }
