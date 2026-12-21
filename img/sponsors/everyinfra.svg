@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="100" viewBox="0 0 500 200" role="img" aria-label="EveryInfra — Google Maps &amp; 127+ APIs">
+  <title>EveryInfra — Google Maps &amp; 127+ APIs</title>
+  <defs>
+    <clipPath id="b-clip"><rect x="4" y="4" width="492" height="192" rx="26"/></clipPath>
+  </defs>
+  <!-- Warm paper rounded card: razor crisp on BOTH GitHub Light (#fff) & Dark (#0d1117) -->
+  <g clip-path="url(#b-clip)">
+    <rect x="4" y="4" width="492" height="192" rx="26" fill="#faf9f7"/>
+    <!-- Subtle tactile bright accent bar along top edge -->
+    <rect x="4" y="4" width="330" height="12" fill="#ffd60a"/>
+    <rect x="334" y="4" width="162" height="12" fill="#3ddc97"/>
+    <!-- Subtle decorative corner circle -->
+    <circle cx="496" cy="198" r="42" fill="#ffd60a" opacity="0.34"/>
+    <circle cx="464" cy="48" r="10" fill="#ff5a36"/>
+  </g>
+  <rect x="4" y="4" width="492" height="192" rx="26" fill="none" stroke="#141414" stroke-width="5" opacity="0.88"/>
+
+  <!-- Official H2 BrandMark -->
+  <g transform="translate(30,46)"><rect width="108" height="108" rx="22.7" fill="#0b0b0b"/><g transform="translate(19.44,19.44) scale(0.067500)"><g fill="#FFFFFF"><path d="M108 80H430C470 80 490 100 490 140V292C490 396 410 480 306 480H108C64 480 40 456 40 412V164C40 112 64 80 108 80Z"/><path d="M610 80H842C930 80 984 134 984 222V694C984 740 968 773 936 805L918 823C896 845 864 845 842 823L703 684C666 647 646 602 640 549C632 478 607 436 586 417C562 395 550 359 550 313V140C550 100 570 80 610 80Z"/><path d="M108 560H312C390 560 430 582 480 625C516 656 558 674 606 672C636 671 658 682 679 703L790 814C815 839 815 880 790 905C765 930 736 944 698 944H184C108 944 70 906 70 830V598C70 573 83 560 108 560Z"/></g><path d="M492 472C517 442 552 442 577 472C609 510 627 545 625 578C622 619 583 641 536 641C488 641 449 619 447 578C445 545 463 510 492 472Z" fill="#0ACAB5"/></g></g>
+
+  <!-- Wordmark & crisp sublabel -->
+  <text x="158" y="96" font-family="Inter, 'Avenir Next', 'Helvetica Neue', 'PingFang SC', system-ui, sans-serif" font-size="53" font-weight="800" fill="#141414" letter-spacing="-1.6">EveryInfra</text>
+  <text x="160" y="136" font-family="Inter, 'Avenir Next', 'Helvetica Neue', 'PingFang SC', system-ui, sans-serif" font-size="23.5" font-weight="700" fill="#3f3d38" letter-spacing="-0.3">Google Maps &amp; 127+ APIs</text>
+  <text x="160" y="167" font-family="Menlo, Monaco, 'SF Mono', monospace" font-size="15.8" font-weight="700" fill="#087f72">HOSTED · REMOTE MCP · $0.56/1K</text>
+</svg>

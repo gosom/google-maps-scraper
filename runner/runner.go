@@ -362,10 +362,14 @@ func AppendBrowserCapacityOptions(opts []func(*scrapemateapp.Config) error, cfg 
 	return opts
 }
 
+// Banner prints the startup banner and sponsor message to stderr.
 func Banner() {
 	message1 := "🌍 Google Maps Scraper"
 	message2 := "⭐ If you find this project useful, please star it on GitHub: https://github.com/gosom/google-maps-scraper"
 	message3 := "💖 Consider sponsoring to support development: https://github.com/sponsors/gosom"
 
 	fmt.Fprintln(os.Stderr, banner([]string{message1, message2, message3}, 0))
+	fmt.Fprintln(os.Stderr, "Sponsored by Scrap.io")
+	fmt.Fprintln(os.Stderr, "No time for code? Extract ALL Google Maps listings of a country in 2 clicks, without keywords or limits. Try it now for free")
+	fmt.Fprintln(os.Stderr, "https://scrap.io?utm_medium=ads&utm_source=github_gosom_gmap_scraper&utm_content=binary")
 }

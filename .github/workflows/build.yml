@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        go: ['1.27.4']
+        go: ['1.27.5']
 
     steps:
       - name: Check out code

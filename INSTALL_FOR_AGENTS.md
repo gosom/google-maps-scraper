@@ -1,6 +1,14 @@
 # Install Google Maps Scraper for an agent
 
-Set up the scraper, install its skill, and produce a small useful sample. Prefer a native release binary on macOS/Linux; respect an explicit Docker preference. Native Windows agent execution is not supported yet; use WSL.
+For Codex or Claude Code, paste the setup prompt into chat to connect the local MCP server. Other stdio clients can use the JSON configuration. [Setup prompt](README.md#install-with-one-prompt) · [Other stdio clients](README.md#other-stdio-clients)
+
+Once connected, paste this into chat.
+
+```text
+Find up to 10 cafés within 2 km of central Athens, Greece. Show me three with their addresses and ratings, and give me the full CSV.
+```
+
+For a CLI workflow, use the native release binary on macOS or Linux, or Docker when requested. On Windows, run the agent helpers in WSL.
 
 ## Install the scraper
 
@@ -42,7 +50,7 @@ npx --yes skills add gosom/google-maps-scraper --skill google-maps-scraper --age
 
 For a local branch test, replace `gosom/google-maps-scraper` with the checkout's absolute path and run from an isolated temporary working directory.
 
-## Verify with real results
+## Verify a CLI installation with real results
 
 Ask only for the missing business type and location. Use a shallow sample and an unused output directory. Invoke `scripts/run-local.mjs` from the installed skill with `--backend native`, or `--backend docker` when selected. Monitor with `scripts/status-local.mjs --run-dir DIR`.
 
@@ -54,6 +62,10 @@ For branch testing, use the checkout's installer and skill together; do not refr
 
 Update `VERSION` in the Makefile and commit it with the release changes. In GitHub Actions, select **Release → Run workflow** on that commit's branch. There is no version input and pushing a tag does not trigger this workflow.
 
-The workflow reads the Makefile version, runs tests, builds five platform binaries and checksums, creates the matching `vX.Y.Z` tag and a draft release with generated notes, publishes the Docker images from that tag, and publishes the release after both images succeed. Existing Docker Hub credentials are reused. A tag pointing to another commit or an already published release is rejected. If a run fails after preparing a draft, rerun failed jobs for the same commit; the draft and assets are retained for retry.
+The workflow validates the Makefile version, then runs the race tests, builds the five platform binaries and checksums, and builds the Docker images in parallel from the selected commit. AMD64 and ARM64 runners smoke-test their native images. Once these jobs pass, the workflow verifies the downloaded binaries, creates the matching Git tag and draft release, tags both multi-platform images, and publishes the GitHub release. A tag pointing to another commit or an already published release is rejected. Use **Re-run failed jobs** to retry publication using the verified image digests from that run.
+
+To rehearse from a branch, select **Test the release with temporary image tags**. The workflow verifies the binaries and pulls and tests both images as `rehearsal-<run-id>` on both architectures. The rehearsal can use a Makefile version that has already shipped. Production image tags and GitHub releases are published only in release mode.
+
+When comparing release times, allow for the first run to populate four Docker build caches, one per image and architecture. Compare a subsequent source-only build on the same branch to measure how much the cached dependency layers save.
 
 For a manual release, `make release-checksums VERSION=X.Y.Z` generates `bin/checksums.txt` from existing binaries. Upload it with those exact binaries. This local command does not publish anything.

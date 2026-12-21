@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="EveryInfra — Hosted Google Maps &amp; 127+ Data APIs + Remote MCP · Pay-as-you-go from $0.56/1K">
+  <title>EveryInfra — Hosted Google Maps &amp; 127+ Data APIs + Remote MCP</title>
+  <defs>
+    <clipPath id="bn-clip"><rect x="4" y="4" width="1192" height="292" rx="22"/></clipPath>
+    <pattern id="bn-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#141414" opacity="0.09"/>
+    </pattern>
+  </defs>
+  <!-- Warm paper rounded card: pops cleanly on BOTH GitHub Light & Dark SPONSORS.md -->
+  <g clip-path="url(#bn-clip)">
+    <rect x="4" y="4" width="1192" height="292" rx="22" fill="#faf9f7"/>
+    <rect x="4" y="4" width="1192" height="292" rx="22" fill="url(#bn-dots)"/>
+    <!-- Top color bar -->
+    <rect x="4" y="4" width="760" height="10" fill="#ffd60a"/>
+    <rect x="764" y="4" width="260" height="10" fill="#3ddc97"/>
+    <rect x="1024" y="4" width="172" height="10" fill="#ff5a36"/>
+    <!-- Right architectural graphic anchor (strictly right of headline copy) -->
+    <circle cx="1116" cy="212" r="142" fill="#ffd60a"/>
+    <circle cx="1142" cy="52" r="15" fill="#2b4bff"/>
+    <circle cx="1104" cy="52" r="9.5" fill="#ff5a36"/>
+  </g>
+  <rect x="4" y="4" width="1192" height="292" rx="22" fill="none" stroke="#141414" stroke-width="4" opacity="0.88"/>
+
+  <!-- Left brand & copy lockup -->
+  <g transform="translate(46,46)"><rect width="62" height="62" rx="13.0" fill="#0b0b0b"/><g transform="translate(11.16,11.16) scale(0.038750)"><g fill="#FFFFFF"><path d="M108 80H430C470 80 490 100 490 140V292C490 396 410 480 306 480H108C64 480 40 456 40 412V164C40 112 64 80 108 80Z"/><path d="M610 80H842C930 80 984 134 984 222V694C984 740 968 773 936 805L918 823C896 845 864 845 842 823L703 684C666 647 646 602 640 549C632 478 607 436 586 417C562 395 550 359 550 313V140C550 100 570 80 610 80Z"/><path d="M108 560H312C390 560 430 582 480 625C516 656 558 674 606 672C636 671 658 682 679 703L790 814C815 839 815 880 790 905C765 930 736 944 698 944H184C108 944 70 906 70 830V598C70 573 83 560 108 560Z"/></g><path d="M492 472C517 442 552 442 577 472C609 510 627 545 625 578C622 619 583 641 536 641C488 641 449 619 447 578C445 545 463 510 492 472Z" fill="#0ACAB5"/></g></g>
+  <text x="124" y="90" font-family="Inter, 'Avenir Next', 'Helvetica Neue', 'PingFang SC', system-ui, sans-serif" font-size="38" font-weight="800" fill="#141414" letter-spacing="-1.0">EveryInfra</text>
+
+  <!-- Kicker badge next to wordmark -->
+  <rect x="336" y="59" width="222" height="36" rx="7" fill="#141414"/>
+  <text x="447" y="83" text-anchor="middle" font-family="Menlo, Monaco, 'SF Mono', monospace" font-size="16" font-weight="800" fill="#ffd60a">OFFICIAL SPONSOR</text>
+
+  <!-- Main headline (sized cleanly left of x=940 circle safe zone) -->
+  <text x="46" y="163" font-family="Inter, 'Avenir Next', 'Helvetica Neue', 'PingFang SC', system-ui, sans-serif" font-size="31.5" font-weight="800" fill="#141414" letter-spacing="-0.8">Hosted Google Maps &amp; 127+ Data APIs + Remote MCP</text>
+
+  <!-- Compact subtitle -->
+  <text x="46" y="202" font-family="Menlo, Monaco, 'SF Mono', monospace" font-size="18" font-weight="700" fill="#4a4843">Pay-as-you-go · Clean JSON / CSV · Zero browser ops</text>
+
+  <!-- Bottom crisp pills -->
+  <g transform="translate(46, 226)">
+    <rect x="3" y="3" width="268" height="44" rx="22" fill="#141414"/>
+    <rect x="0" y="0" width="268" height="44" rx="22" fill="#ffd60a" stroke="#141414" stroke-width="2.5"/>
+    <text x="134" y="28" text-anchor="middle" font-family="Inter, 'Avenir Next', 'Helvetica Neue', 'PingFang SC', system-ui, sans-serif" font-size="19" font-weight="800" fill="#141414">From $0.56 / 1K Calls</text>
+
+    <rect x="287" y="3" width="160" height="44" rx="22" fill="#141414"/>
+    <rect x="284" y="0" width="160" height="44" rx="22" fill="#3ddc97" stroke="#141414" stroke-width="2.5"/>
+    <text x="364" y="28" text-anchor="middle" font-family="Inter, 'Avenir Next', 'Helvetica Neue', 'PingFang SC', system-ui, sans-serif" font-size="19" font-weight="800" fill="#141414">$0 / mo Floor</text>
+
+    <rect x="463" y="3" width="244" height="44" rx="22" fill="#141414"/>
+    <rect x="460" y="0" width="244" height="44" rx="22" fill="#ffffff" stroke="#141414" stroke-width="2.5"/>
+    <text x="582" y="28" text-anchor="middle" font-family="Inter, 'Avenir Next', 'Helvetica Neue', 'PingFang SC', system-ui, sans-serif" font-size="19" font-weight="800" fill="#141414">Per-Key Spend Caps</text>
+  </g>
+
+  <!-- Right yellow circle crisp callout -->
+  <text x="1088" y="176" text-anchor="middle" font-family="Inter, 'Avenir Next', 'Helvetica Neue', 'PingFang SC', system-ui, sans-serif" font-size="48" font-weight="800" fill="#141414" letter-spacing="-1.8">127+</text>
+  <text x="1088" y="208" text-anchor="middle" font-family="Menlo, Monaco, 'SF Mono', monospace" font-size="17" font-weight="800" fill="#141414">PLATFORMS</text>
+  <text x="1088" y="242" text-anchor="middle" font-family="Menlo, Monaco, 'SF Mono', monospace" font-size="16" font-weight="700" fill="#141414">everyinfra.com</text>
+</svg>

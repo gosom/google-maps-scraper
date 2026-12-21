@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
 
-ARG GO_VERSION=1.27.4
+ARG GO_VERSION=1.27.5
 
 # Build stage for Playwright dependencies
 FROM golang:${GO_VERSION}-trixie AS playwright-deps
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/browsers
 ENV PLAYWRIGHT_DRIVER_PATH=/opt/ms-playwright-go
-ARG PLAYWRIGHT_GO_VERSION=v0.6100.0
+ARG PLAYWRIGHT_GO_VERSION=v0.6401.0
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
@@ -54,11 +54,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=playwright-deps /opt/browsers /opt/browsers
-COPY --from=playwright-deps /opt/ms-playwright-go /opt/ms-playwright-go
-
-RUN chmod -R 755 /opt/browsers \
-    && chmod -R 755 /opt/ms-playwright-go
+COPY --from=playwright-deps --chmod=0755 /opt/browsers /opt/browsers
+COPY --from=playwright-deps --chmod=0755 /opt/ms-playwright-go /opt/ms-playwright-go
 
 COPY --from=builder /usr/bin/google-maps-scraper /usr/bin/
 
