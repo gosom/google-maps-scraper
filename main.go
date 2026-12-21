@@ -76,6 +76,10 @@ func main() {
 }
 
 func runnerFactory(cfg *runner.Config) (runner.Runner, error) {
+	if cfg.SQLite && cfg.RunMode != runner.RunModeFile {
+		return nil, errors.New("-sqlite requires CLI file mode with -input and -results")
+	}
+
 	switch cfg.RunMode {
 	case runner.RunModeFile:
 		return filerunner.New(cfg)

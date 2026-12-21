@@ -3,6 +3,7 @@ package filerunner
 import (
 	"context"
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -23,12 +24,15 @@ import (
 	"github.com/gosom/scrapemate/scrapemateapp"
 )
 
+const stdoutPath = "stdout"
+
 type fileRunner struct {
 	cfg     *runner.Config
 	input   io.Reader
 	writers []scrapemate.ResultWriter
 	app     *scrapemateapp.ScrapemateApp
 	outfile *os.File
+	sqlite  *sqliteWriter
 
 	resumeIDs      *resume.IdentitySet
 	resumeDedup    *resume.IdentitySet
@@ -42,16 +46,26 @@ func New(cfg *runner.Config) (runner.Runner, error) {
 
 // NewWithResultWriter runs a file search with a caller-provided streaming writer.
 func NewWithResultWriter(cfg *runner.Config, writer scrapemate.ResultWriter) (runner.Runner, error) {
-	if writer == nil || cfg.Resume || cfg.CustomWriter != "" || cfg.LeadsDBAPIKey != "" {
+	if writer == nil || cfg.SQLite || cfg.Resume || cfg.CustomWriter != "" || cfg.LeadsDBAPIKey != "" {
 		return nil, fmt.Errorf("a streaming writer requires exclusive control of result output")
 	}
 
 	return newRunner(cfg, writer)
 }
 
-func newRunner(cfg *runner.Config, writer scrapemate.ResultWriter) (runner.Runner, error) {
+func newRunner(cfg *runner.Config, writer scrapemate.ResultWriter) (_ runner.Runner, err error) {
 	if cfg.RunMode != runner.RunModeFile {
 		return nil, fmt.Errorf("%w: %d", runner.ErrInvalidRunMode, cfg.RunMode)
+	}
+
+	if cfg.SQLite {
+		if cfg.ResultsFile == "" || cfg.ResultsFile == stdoutPath || cfg.ResultsFile == ":memory:" {
+			return nil, errors.New("-sqlite requires -results to be a file path")
+		}
+
+		if cfg.JSON || cfg.Resume || cfg.CustomWriter != "" || cfg.LeadsDBAPIKey != "" {
+			return nil, errors.New("-sqlite cannot be combined with -json, -resume, -writer or -leadsdb-api-key")
+		}
 	}
 
 	if cfg.GridStrict {
@@ -73,7 +87,7 @@ func newRunner(cfg *runner.Config, writer scrapemate.ResultWriter) (runner.Runne
 			return nil, fmt.Errorf("-resume does not support fast mode")
 		}
 
-		if cfg.ResultsFile == "stdout" {
+		if cfg.ResultsFile == stdoutPath {
 			return nil, fmt.Errorf("-resume requires -results to be a file path")
 		}
 
@@ -97,6 +111,12 @@ func newRunner(cfg *runner.Config, writer scrapemate.ResultWriter) (runner.Runne
 	if err := ans.setInput(); err != nil {
 		return nil, err
 	}
+
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, ans.Close(context.Background()))
+		}
+	}()
 
 	if writer != nil {
 		ans.writers = []scrapemate.ResultWriter{writer}
@@ -199,34 +219,57 @@ func (r *fileRunner) Run(ctx context.Context) (err error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
+	if r.sqlite != nil {
+		r.sqlite.stop = cancel
+
+		// Record every input that found a place, even when queries overlap.
+		for _, seed := range seedJobs {
+			if job, ok := seed.(*gmaps.GmapJob); ok {
+				job.Deduper = deduper.New()
+			}
+		}
+	}
+
 	exitMonitor.SetCancelFunc(cancel)
 
 	go exitMonitor.Run(ctx)
 
 	err = r.app.Start(gmaps.WithEmailProxies(ctx, r.cfg.Proxies), seedJobs...)
+	if r.sqlite != nil && r.sqlite.err != nil {
+		return r.sqlite.err
+	}
 
 	return err
 }
 
 func (r *fileRunner) Close(context.Context) error {
+	var err error
 	if r.app != nil {
-		return r.app.Close()
+		err = r.app.Close()
 	}
 
-	if r.input != nil {
-		if closer, ok := r.input.(io.Closer); ok {
-			return closer.Close()
-		}
+	if f, ok := r.input.(*os.File); ok && f != os.Stdin {
+		err = errors.Join(err, f.Close())
+		r.input = nil
 	}
 
 	if r.outfile != nil {
-		return r.outfile.Close()
+		err = errors.Join(err, r.outfile.Close())
+		r.outfile = nil
 	}
 
-	return nil
+	if r.sqlite != nil {
+		err = errors.Join(err, r.sqlite.db.Close())
+	}
+
+	return err
 }
 
 func (r *fileRunner) seedJobOptions() []runner.SeedJobOption {
+	if r.cfg.SQLite {
+		return []runner.SeedJobOption{runner.WithDeterministicSeedIDs()}
+	}
+
 	if !r.cfg.Resume {
 		return nil
 	}
@@ -256,6 +299,14 @@ func (r *fileRunner) setInput() error {
 
 func (r *fileRunner) setWriters() error {
 	switch {
+	case r.cfg.SQLite:
+		writer, err := newSQLiteWriter(r.cfg.ResultsFile)
+		if err != nil {
+			return err
+		}
+
+		r.sqlite = writer
+		r.writers = append(r.writers, writer)
 	case r.cfg.CustomWriter != "":
 		parts := strings.Split(r.cfg.CustomWriter, ":")
 		if len(parts) != 2 {
@@ -282,7 +333,7 @@ func (r *fileRunner) setWriters() error {
 		var resultsWriter io.Writer
 
 		switch r.cfg.ResultsFile {
-		case "stdout":
+		case stdoutPath:
 			resultsWriter = os.Stdout
 		default:
 			f, err := r.openResultsFile()
