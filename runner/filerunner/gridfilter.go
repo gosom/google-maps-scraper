@@ -79,6 +79,10 @@ func (r *fileRunner) filterGridWriters() error {
 		return fmt.Errorf("invalid -grid-bbox: %w", err)
 	}
 
+	if r.sqlite != nil {
+		r.sqlite.bounds = &bounds
+	}
+
 	for i, writer := range r.writers {
 		filter := &gridFilterWriter{next: writer, bounds: bounds, drain: r.sqlite != nil}
 		if r.resumeProgress != nil {

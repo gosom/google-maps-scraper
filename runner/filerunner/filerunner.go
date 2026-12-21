@@ -58,6 +58,10 @@ func newRunner(cfg *runner.Config, writer scrapemate.ResultWriter) (_ runner.Run
 		return nil, fmt.Errorf("%w: %d", runner.ErrInvalidRunMode, cfg.RunMode)
 	}
 
+	if cfg.SkipExisting && !cfg.SQLite {
+		return nil, errors.New("-skip-existing requires -sqlite")
+	}
+
 	if cfg.SQLite {
 		if cfg.ResultsFile == "" || cfg.ResultsFile == stdoutPath || cfg.ResultsFile == ":memory:" {
 			return nil, errors.New("-sqlite requires -results to be a file path")
@@ -216,18 +220,14 @@ func (r *fileRunner) Run(ctx context.Context) (err error) {
 
 	exitMonitor.SetSeedCount(len(seedJobs))
 
-	ctx, cancel := context.WithCancel(ctx)
+	ctx, stop := context.WithCancelCause(ctx)
+
+	cancel := func() { stop(nil) }
 	defer cancel()
 
 	if r.sqlite != nil {
 		r.sqlite.stop = cancel
-
-		// Record every input that found a place, even when queries overlap.
-		for _, seed := range seedJobs {
-			if job, ok := seed.(*gmaps.GmapJob); ok {
-				job.Deduper = deduper.New()
-			}
-		}
+		r.sqlite.configureSeeds(seedJobs, stop)
 	}
 
 	exitMonitor.SetCancelFunc(cancel)
@@ -237,6 +237,10 @@ func (r *fileRunner) Run(ctx context.Context) (err error) {
 	err = r.app.Start(gmaps.WithEmailProxies(ctx, r.cfg.Proxies), seedJobs...)
 	if r.sqlite != nil && r.sqlite.err != nil {
 		return r.sqlite.err
+	}
+
+	if cause := context.Cause(ctx); r.cfg.SkipExisting && cause != nil && !errors.Is(cause, context.Canceled) {
+		return cause
 	}
 
 	return err
@@ -305,6 +309,7 @@ func (r *fileRunner) setWriters() error {
 			return err
 		}
 
+		writer.skipExisting = r.cfg.SkipExisting
 		r.sqlite = writer
 		r.writers = append(r.writers, writer)
 	case r.cfg.CustomWriter != "":

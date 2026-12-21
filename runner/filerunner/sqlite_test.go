@@ -11,10 +11,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/PuerkitoBio/goquery"
 	"github.com/gosom/scrapemate"
 	"github.com/stretchr/testify/require"
 
 	"github.com/gosom/google-maps-scraper/gmaps"
+	"github.com/gosom/google-maps-scraper/grid"
 	"github.com/gosom/google-maps-scraper/runner"
 )
 
@@ -215,4 +217,85 @@ func TestSQLiteInputIDs(t *testing.T) {
 
 	require.NoError(t, w.db.QueryRow("SELECT count(*) FROM place_inputs").Scan(&count))
 	require.Equal(t, 2, count)
+}
+
+func TestSkipExistingRequiresSQLite(t *testing.T) {
+	t.Parallel()
+
+	_, err := New(&runner.Config{RunMode: runner.RunModeFile, SkipExisting: true})
+	require.ErrorContains(t, err, "-skip-existing requires -sqlite")
+}
+
+func TestSQLiteSkipExisting(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "places.db")
+	saved := &gmaps.Entry{ID: "original", PlaceID: "clinic", Title: "Original", Emails: []string{"info@example.org"}}
+	sqliteResults(t, path, false, saved)
+
+	w, err := newSQLiteWriter(path)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, w.db.Close()) })
+
+	w.skipExisting = true
+
+	ctx, stop := context.WithCancelCause(t.Context())
+	defer stop(nil)
+
+	detailed := gmaps.NewGmapJob("detailed", "en", "dentists", 1, true, "", 15)
+	fast := gmaps.NewSearchJob(&gmaps.MapSearchParams{Query: "dentists"})
+	w.configureSeeds([]scrapemate.IJob{detailed, fast}, stop)
+
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(`<div role="feed">
+		<div jsaction=""><a href="https://www.google.com/maps/place/NewName/data=!1s0x1:0x2!19sclinic?g_ep=x"></a></div>
+		<div jsaction=""><a href="https://www.google.com/maps/place/Other/data=!19sother"></a></div></div>`))
+	require.NoError(t, err)
+	_, next, err := detailed.Process(ctx, &scrapemate.Response{Document: doc})
+	require.NoError(t, err)
+	require.Len(t, next, 1)
+	require.Contains(t, next[0].GetURL(), "Other")
+
+	require.True(t, fast.SkipPlace(ctx, &gmaps.Entry{ID: "fast", PlaceID: "clinic"}))
+	require.False(t, fast.SkipPlace(ctx, &gmaps.Entry{ID: "fast", PlaceID: "other"}))
+	require.NoError(t, ctx.Err())
+
+	// A second job that was already in flight must not overwrite the saved data.
+	require.NoError(t, w.write(ctx, &gmaps.Entry{ID: "late", PlaceID: "clinic", Title: "Updated"}))
+
+	var data string
+	require.NoError(t, w.db.QueryRow("SELECT data FROM places").Scan(&data))
+
+	raw, err := json.Marshal(saved)
+	require.NoError(t, err)
+	require.JSONEq(t, string(raw), data)
+
+	var inputs string
+	require.NoError(t, w.db.QueryRow("SELECT group_concat(input_id ORDER BY input_id) FROM place_inputs").Scan(&inputs))
+	require.Equal(t, "detailed,fast,late,original", inputs)
+
+	require.NoError(t, w.db.Close())
+	require.True(t, fast.SkipPlace(ctx, saved))
+	require.ErrorContains(t, context.Cause(ctx), "check SQLite place")
+}
+
+func TestSQLiteSkipExistingStrictGrid(t *testing.T) {
+	t.Parallel()
+
+	w, err := newSQLiteWriter(filepath.Join(t.TempDir(), "grid.db"))
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, w.db.Close()) })
+
+	w.skipExisting = true
+	w.bounds = &grid.BoundingBox{MinLat: 1, MaxLat: 3, MinLon: 2, MaxLon: 4}
+	require.NoError(t, w.write(t.Context(), &gmaps.Entry{ID: "original", PlaceID: "outside", Latitude: 5, Longtitude: 6}))
+
+	entry := &gmaps.Entry{ID: "grid", PlaceID: "outside", Latitude: 2, Longtitude: 3}
+	found, err := w.linkExisting(t.Context(), entry)
+	require.NoError(t, err)
+	require.True(t, found)
+	require.NoError(t, w.write(t.Context(), entry))
+
+	var inputs string
+	require.NoError(t, w.db.QueryRow("SELECT group_concat(input_id) FROM place_inputs").Scan(&inputs))
+	require.Equal(t, "original", inputs)
 }

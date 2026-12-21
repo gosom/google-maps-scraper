@@ -617,6 +617,7 @@ Core Options:
   -input string       Path to input file with queries (one per line)
   -results string     Output file path (default: stdout)
   -json              Output JSON Lines (one business per line) instead of CSV
+  -skip-existing     Skip places already saved in the SQLite database
   -sqlite            Save places to a SQLite database specified by -results
   -resume            Resume a CLI file scrape by appending missing places
   -depth int         Max scrolls or fast-mode batches (default: 10)
@@ -676,7 +677,7 @@ Use `-sqlite` with a local database file in standard or fast mode. Keep the flag
 sqlite3 businesses.db "SELECT title, phone, city FROM places WHERE website = '';"
 ```
 
-Each row in `places` contains the latest complete JSON result in `data` and searchable columns such as `google_place_id`, `rating`, `latitude` and `longitude`. A later result replaces the previous JSON, so use separate databases if you want to keep detailed results and fast-mode results separately.
+Each row in `places` contains the latest complete JSON result in `data` and searchable columns such as `google_place_id`, `rating`, `latitude` and `longitude`. By default, a later result replaces the previous JSON, so use separate databases if you want to keep detailed results and fast-mode results separately.
 
 - `place_identities` maps Place IDs, data IDs, CIDs and normalized Maps links to `places.id`. A result without any stable key gets a new row.
 - `place_inputs` links each input ID to its places. Use custom IDs such as `dentists in Nicosia #!#dentists` for readable labels. Otherwise the CLI generates deterministic IDs.
@@ -688,7 +689,17 @@ JOIN places AS p ON p.id = i.place_id
 ORDER BY i.input_id, p.title;
 ```
 
-Reusing a database updates matching places across runs. Searches still run, and overlapping inputs may fetch the same place separately to preserve each association. SQLite output requires a file and cannot be combined with `-json`, `-resume`, `-writer` or `-leadsdb-api-key`.
+Add `-skip-existing` to keep saved places and collect only new ones. For example, after searching for dentists, run a second list of related queries against the same database.
+
+```bash
+./google-maps-scraper -input dental-clinics.txt -sqlite -results businesses.db -skip-existing
+```
+
+Searches still run. When a result matches a saved place, the scraper links the new input in `place_inputs` and keeps the original data. Detailed mode skips opening recognized listings. Both modes skip website lookups for recognized places. Omit `-skip-existing` to refresh details or add emails to older results.
+
+Overlapping searches can still fetch a place concurrently before the first result is saved. A listing without a recognizable ID or link may need to be opened first.
+
+SQLite output requires a file and cannot be combined with `-json`, `-resume`, `-writer` or `-leadsdb-api-key`.
 
 </details>
 
