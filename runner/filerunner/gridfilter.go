@@ -15,19 +15,19 @@ type gridFilterWriter struct {
 	next       scrapemate.ResultWriter
 	bounds     grid.BoundingBox
 	onExcluded func(*gmaps.Entry) error
+	drain      bool
 }
 
 func (w *gridFilterWriter) Run(ctx context.Context, in <-chan scrapemate.Result) error {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
+	if w.drain {
+		// SQLite must finish the final delivery even after the exit monitor fires.
+		ctx = context.WithoutCancel(ctx)
+	}
 
 	filtered := make(chan scrapemate.Result)
-
-	var group errgroup.Group
+	group, ctx := errgroup.WithContext(ctx)
 
 	group.Go(func() error {
-		defer cancel()
-
 		return w.next.Run(ctx, filtered)
 	})
 	group.Go(func() error {
@@ -80,7 +80,7 @@ func (r *fileRunner) filterGridWriters() error {
 	}
 
 	for i, writer := range r.writers {
-		filter := &gridFilterWriter{next: writer, bounds: bounds}
+		filter := &gridFilterWriter{next: writer, bounds: bounds, drain: r.sqlite != nil}
 		if r.resumeProgress != nil {
 			filter.onExcluded = func(entry *gmaps.Entry) error {
 				// Excluded places are intentionally handled, so resume can finish

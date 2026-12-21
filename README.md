@@ -616,6 +616,7 @@ Core Options:
   -input string       Path to input file with queries (one per line)
   -results string     Output file path (default: stdout)
   -json              Output JSON Lines (one business per line) instead of CSV
+  -sqlite            Save places to a SQLite database specified by -results
   -resume            Resume a CLI file scrape by appending missing places
   -depth int         Max scrolls or fast-mode batches (default: 10)
   -c int             Concurrency level (default: half of CPU cores)
@@ -663,6 +664,33 @@ Notes:
 Run `./google-maps-scraper -h` for the complete list.
 
 </details>
+
+<details>
+<summary><strong>SQLite output</strong></summary>
+
+Use `-sqlite` with a local database file in standard or fast mode. Keep the flag on every run. Without it, the default CSV writer overwrites the output file.
+
+```bash
+./google-maps-scraper -input queries.txt -sqlite -results businesses.db
+sqlite3 businesses.db "SELECT title, phone, city FROM places WHERE website = '';"
+```
+
+Each row in `places` contains the latest complete JSON result in `data` and searchable columns such as `google_place_id`, `rating`, `latitude` and `longitude`. A later result replaces the previous JSON, so use separate databases if you want to keep detailed results and fast-mode results separately.
+
+- `place_identities` maps Place IDs, data IDs, CIDs and normalized Maps links to `places.id`. A result without any stable key gets a new row.
+- `place_inputs` links each input ID to its places. Use custom IDs such as `dentists in Nicosia #!#dentists` for readable labels. Otherwise the CLI generates deterministic IDs.
+
+```sql
+SELECT i.input_id, p.title, p.website
+FROM place_inputs AS i
+JOIN places AS p ON p.id = i.place_id
+ORDER BY i.input_id, p.title;
+```
+
+Reusing a database updates matching places across runs. Searches still run, and overlapping inputs may fetch the same place separately to preserve each association. SQLite output requires a file and cannot be combined with `-json`, `-resume`, `-writer` or `-leadsdb-api-key`.
+
+</details>
+
 <a id="resuming-interrupted-cli-runs"></a>
 
 <details>
