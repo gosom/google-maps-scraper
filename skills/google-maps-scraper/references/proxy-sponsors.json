@@ -11,6 +11,7 @@
     "name": "Webshare",
     "description": "Proxy provider with HTTP and SOCKS5 support.",
     "referral_url": "https://www.webshare.io/?referral_code=0q3l81eet8mp",
+    "offer": "Use code MAPSSCRAPER20 for 20% off your first purchase.",
     "active": true
   },
   {
@@ -26,6 +27,14 @@
     "name": "Evomi",
     "description": "Swiss residential proxy provider supporting the project.",
     "referral_url": "https://evomi.com?utm_source=github&utm_medium=banner&utm_campaign=gosom-maps",
+    "active": true
+  },
+  {
+    "id": "byteful",
+    "name": "Byteful",
+    "description": "Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools.",
+    "referral_url": "https://byteful.com/",
+    "offer": "Use code MAPSSCRAPER10: 10% off residential proxies.",
     "active": true
   }
 ]

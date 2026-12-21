@@ -11,6 +11,7 @@ import (
 
 	"github.com/gosom/google-maps-scraper/deduper"
 	"github.com/gosom/google-maps-scraper/exiter"
+	"github.com/gosom/google-maps-scraper/gmaps"
 	"github.com/gosom/google-maps-scraper/grid"
 	"github.com/gosom/google-maps-scraper/leadsdb"
 	"github.com/gosom/google-maps-scraper/runner"
@@ -36,8 +37,35 @@ type fileRunner struct {
 }
 
 func New(cfg *runner.Config) (runner.Runner, error) {
+	return newRunner(cfg, nil)
+}
+
+// NewWithResultWriter runs a file search with a caller-provided streaming writer.
+func NewWithResultWriter(cfg *runner.Config, writer scrapemate.ResultWriter) (runner.Runner, error) {
+	if writer == nil || cfg.Resume || cfg.CustomWriter != "" || cfg.LeadsDBAPIKey != "" {
+		return nil, fmt.Errorf("a streaming writer requires exclusive control of result output")
+	}
+
+	return newRunner(cfg, writer)
+}
+
+func newRunner(cfg *runner.Config, writer scrapemate.ResultWriter) (runner.Runner, error) {
 	if cfg.RunMode != runner.RunModeFile {
 		return nil, fmt.Errorf("%w: %d", runner.ErrInvalidRunMode, cfg.RunMode)
+	}
+
+	if cfg.GridStrict {
+		if cfg.GridBBox == "" {
+			return nil, fmt.Errorf("-grid-strict requires -grid-bbox")
+		}
+
+		if cfg.FastMode {
+			return nil, fmt.Errorf("-fast-mode cannot be used together with -grid-bbox")
+		}
+
+		if _, err := grid.ParseBoundingBox(cfg.GridBBox); err != nil {
+			return nil, fmt.Errorf("invalid -grid-bbox: %w", err)
+		}
 	}
 
 	if cfg.Resume {
@@ -70,8 +98,16 @@ func New(cfg *runner.Config) (runner.Runner, error) {
 		return nil, err
 	}
 
-	if err := ans.setWriters(); err != nil {
+	if writer != nil {
+		ans.writers = []scrapemate.ResultWriter{writer}
+	} else if err := ans.setWriters(); err != nil {
 		return nil, err
+	}
+
+	if cfg.GridStrict {
+		if err := ans.filterGridWriters(); err != nil {
+			return nil, err
+		}
 	}
 
 	if err := ans.setApp(); err != nil {
@@ -167,7 +203,7 @@ func (r *fileRunner) Run(ctx context.Context) (err error) {
 
 	go exitMonitor.Run(ctx)
 
-	err = r.app.Start(ctx, seedJobs...)
+	err = r.app.Start(gmaps.WithEmailProxies(ctx, r.cfg.Proxies), seedJobs...)
 
 	return err
 }
@@ -278,12 +314,18 @@ func (r *fileRunner) setWriters() error {
 					return headerErr
 				}
 
+				headers, headerErr := readCSVHeaders(r.cfg.ResultsFile)
+				if headerErr != nil {
+					return headerErr
+				}
+
 				r.writers = append(r.writers, resume.NewCSVAppendWriter(
 					csv.NewWriter(resultsWriter),
 					writeHeader,
 					r.resumeIDs,
 					r.resumeProgress,
 					r.outfile.Sync,
+					headers,
 				))
 			}
 		case r.cfg.JSON:
@@ -295,6 +337,26 @@ func (r *fileRunner) setWriters() error {
 	}
 
 	return nil
+}
+
+func readCSVHeaders(path string) ([]string, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("open CSV header: %w", err)
+	}
+
+	headers, readErr := csv.NewReader(file).Read()
+	closeErr := file.Close()
+
+	if readErr != nil && readErr != io.EOF {
+		return nil, fmt.Errorf("read CSV header: %w", readErr)
+	}
+
+	if closeErr != nil {
+		return nil, fmt.Errorf("close CSV header: %w", closeErr)
+	}
+
+	return headers, nil
 }
 
 func validateResumeFiles(resultsPath string) error {

@@ -2,13 +2,34 @@
 
 These sponsors help support development and maintenance of [Google Maps Scraper](README.md).
 
-This page collects sponsor descriptions, banners, referral links, and offers. Sponsor listings are paid placements, and some links are referral links. Sponsors are listed alphabetically.
+This page collects sponsor descriptions, banners, referral links, and offers. Sponsor listings are paid placements, and some links are referral links. The featured sponsor appears first; other sponsors are listed alphabetically.
 
 For help configuring proxies, see [proxy setup and sponsors](docs/proxies.md).
 
+## Featured Sponsor
+
+### Webshare
+
+<p>
+  <a href="https://www.webshare.io/?referral_code=0q3l81eet8mp">
+    <img src="./img/webshare-mapsscraper-banner.png" alt="Webshare — Use MAPSSCRAPER20 for 20% off your first purchase" width="600">
+  </a>
+</p>
+
+<p>The most affordable premium proxies across 195 countries &amp; 80+ million IPs, plus a FREE plan for new users.</p>
+
+<p>Use code <code>MAPSSCRAPER20</code> for <strong>20% off your first purchase</strong>.</p>
+
+<p><a href="https://www.webshare.io/?referral_code=0q3l81eet8mp">Visit Webshare →</a> · <a href="webshare.md">Learn more</a></p>
+
+---
+
 ## Sponsor Directory
 
+- [**Webshare — Featured Sponsor**](#webshare)
+- [Byteful](#byteful)
 - [Coreclaw](#coreclaw)
+- [EveryInfra](#everyinfra)
 - [Evomi](#evomi)
 - [G Maps Extractor](#g-maps-extractor)
 - [HasData](#hasdata)
@@ -18,7 +39,21 @@ For help configuring proxies, see [proxy setup and sponsors](docs/proxies.md).
 - [SearchApi](#searchapi)
 - [SerpApi](#serpapi)
 - [TalorData](#talordata)
-- [Webshare](#webshare)
+
+---
+
+## Byteful
+
+<a href="https://byteful.com/">
+  <picture>
+    <source media="(max-width: 600px)" srcset="./img/google-maps-scraper_Byteful_Normal.png">
+    <img src="./img/google-maps-scraper_Byteful_Wide.png" alt="Byteful — 10% off residential proxies with MAPSSCRAPER10">
+  </picture>
+</a>
+
+Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools. Use code MAPSSCRAPER10: 10% off residential proxies.
+
+[Visit Byteful →](https://byteful.com/)
 
 ---
 
@@ -29,6 +64,18 @@ For help configuring proxies, see [proxy setup and sponsors](docs/proxies.md).
 [![Coreclaw - Full-stack web scraping and data extraction platform](./img/coreclaw.png)](https://www.coreclaw.com/?utm_source=github&utm_medium=referral&utm_campaign=gosom&utm_term=&utm_id=gosom)
 
 Find ready-made workers for public websites, run them instantly, and get structured data you can export or connect anywhere. [**Get free test for $3 →**](https://www.coreclaw.com/?utm_source=github&utm_medium=referral&utm_campaign=gosom&utm_term=&utm_id=gosom)
+
+---
+
+## EveryInfra
+
+[Visit EveryInfra](https://everyinfra.com/app?ref=gosom) — Hosted Google Maps API and remote MCP server
+
+[![EveryInfra — Hosted Google Maps and public data APIs](./img/everyinfra-gosom-banner-1200x300.svg)](https://everyinfra.com/app?ref=gosom)
+
+EveryInfra offers 138 public data APIs with 1,134 structured endpoints covering Google Maps, YouTube, TikTok, X, LinkedIn, Amazon, and more. Connect an MCP client to `https://api.everyinfra.com/mcp` to use the hosted service.
+
+Pay-as-you-go pricing starts at US$0.56 per 1,000 calls, with no monthly minimum. You can set a spending cap for each API key. [**Open the EveryInfra console →**](https://everyinfra.com/app?ref=gosom)
 
 ---
 
@@ -135,16 +182,6 @@ Fast, reliable, and scalable. Used by Fortune 500 companies. [**View all APIs �
 [![TalorData](./img/talordata.png)](https://talordata.com/?campaignid=f01u8cHondg2qA47&utm_source=github&utm_term=googlemaps)
 
 Real-time SERP data APIs for Google Maps and search results, with structured JSON / HTML responses and 1,000 free API responses to start. [**Start using TalorData →**](https://talordata.com/?campaignid=f01u8cHondg2qA47&utm_source=github&utm_term=googlemaps) | [Learn more](talordata.md)
-
----
-
-## Webshare
-
-[Visit Webshare](https://www.webshare.io/?referral_code=0q3l81eet8mp) — Premium proxies for scraping at scale
-
-[![Webshare](./img/webshare-banner.png)](https://www.webshare.io/?referral_code=0q3l81eet8mp)
-
-The most affordable premium proxies across 195 countries & 80+ million IPs, plus a FREE plan for new users. [Learn more](webshare.md)
 
 ---
 

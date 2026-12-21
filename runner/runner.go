@@ -36,6 +36,9 @@ const (
 
 var (
 	ErrInvalidRunMode = errors.New("invalid run mode")
+
+	// releaseVersion is set by the Makefile through linker flags for release builds.
+	releaseVersion string
 )
 
 type Runner interface {
@@ -91,6 +94,7 @@ type Config struct {
 	// results-per-search limit imposed by Google Maps.
 	GridBBox   string  // "minLat,minLon,maxLat,maxLon"
 	GridCellKm float64 // size of each grid cell in km (default: 1.0)
+	GridStrict bool    // restrict grid output to coordinates inside GridBBox
 	Version    bool
 }
 
@@ -111,7 +115,7 @@ func ParseConfig() *Config {
 
 	flag.IntVar(&cfg.Concurrency, "c", min(runtime.NumCPU()/2, 1), "sets the concurrency [default: half of CPU cores]")
 	flag.StringVar(&cfg.CacheDir, "cache", "cache", "sets the cache directory [no effect at the moment]")
-	flag.IntVar(&cfg.MaxDepth, "depth", 10, "maximum scroll depth in search results [default: 10]")
+	flag.IntVar(&cfg.MaxDepth, "depth", 10, "maximum search scrolls, or HTTP result batches in fast mode [default: 10]")
 	flag.StringVar(&cfg.ResultsFile, "results", "stdout", "path to the results file [default: stdout]")
 	flag.StringVar(&cfg.InputFile, "input", "", "path to the input file with queries (one per line) [default: empty]")
 	flag.StringVar(&cfg.LangCode, "lang", "en", "language code for Google (e.g., 'de' for German) [default: en]")
@@ -140,11 +144,12 @@ func ParseConfig() *Config {
 	flag.Float64Var(&cfg.Radius, "radius", 10000, "search radius in meters. Default is 10000 meters")
 	flag.StringVar(&cfg.Addr, "addr", ":8080", "address to listen on for web server")
 	flag.BoolVar(&cfg.DisablePageReuse, "disable-page-reuse", false, "disable page reuse in playwright")
-	flag.BoolVar(&cfg.ExtraReviews, "extra-reviews", false, "enable extra reviews collection")
+	flag.BoolVar(&cfg.ExtraReviews, "extra-reviews", false, "collect anonymously available extra reviews and report collection status")
 	flag.StringVar(&cfg.LeadsDBAPIKey, "leadsdb-api-key", "", "LeadsDB API key for exporting results to LeadsDB")
 	flag.BoolVar(&cfg.Resume, "resume", false, "resume a CLI file scrape by reading existing results and appending missing places")
 	flag.StringVar(&cfg.GridBBox, "grid-bbox", "", "bounding box for grid scraping: 'minLat,minLon,maxLat,maxLon' (e.g. '40.30,-3.80,40.50,-3.60')")
 	flag.Float64Var(&cfg.GridCellKm, "grid-cell", 1.0, "grid cell size in km [default: 1.0]. Use with -grid-bbox")
+	flag.BoolVar(&cfg.GridStrict, "grid-strict", false, "keep only places inside -grid-bbox")
 	flag.IntVar(&cfg.BrowserPoolSize, "browser-pool-size", 0, "number of browser contexts for JS mode; 0 derives from concurrency and pages-per-browser")
 	flag.IntVar(&cfg.MaxPagesPerBrowser, "pages-per-browser", 1, "maximum concurrent pages per browser context in JS mode")
 	flag.BoolVar(&cfg.Version, "version", false, "returns the version of the tool")
@@ -152,6 +157,11 @@ func ParseConfig() *Config {
 	flag.Parse()
 
 	if cfg.Version {
+		if releaseVersion != "" {
+			fmt.Println(releaseVersion)
+			os.Exit(0)
+		}
+
 		info, ok := debug.ReadBuildInfo()
 		if !ok {
 			fmt.Println("build info not available")
@@ -352,10 +362,14 @@ func AppendBrowserCapacityOptions(opts []func(*scrapemateapp.Config) error, cfg 
 	return opts
 }
 
+// Banner prints the startup banner and sponsor message to stderr.
 func Banner() {
 	message1 := "🌍 Google Maps Scraper"
 	message2 := "⭐ If you find this project useful, please star it on GitHub: https://github.com/gosom/google-maps-scraper"
 	message3 := "💖 Consider sponsoring to support development: https://github.com/sponsors/gosom"
 
 	fmt.Fprintln(os.Stderr, banner([]string{message1, message2, message3}, 0))
+	fmt.Fprintln(os.Stderr, "Sponsored by Scrap.io")
+	fmt.Fprintln(os.Stderr, "No time for code? Extract ALL Google Maps listings of a country in 2 clicks, without keywords or limits. Try it now for free")
+	fmt.Fprintln(os.Stderr, "https://scrap.io?utm_medium=ads&utm_source=github_gosom_gmap_scraper&utm_content=binary")
 }
