@@ -1,5 +1,5 @@
 APP_NAME := google_maps_scraper
-VERSION := 1.30.3
+VERSION := 1.31.0
 VERSION_LDFLAGS := -X github.com/gosom/google-maps-scraper/runner.releaseVersion=v$(VERSION)
 
 default: help
