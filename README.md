@@ -291,13 +291,19 @@ These sponsors help support development and maintenance of Google Maps Scraper.
       </a>
     </td>
     <td align="center" valign="middle" width="33%">
+      <a href="https://everyinfra.com/app?ref=gosom">
+        <img src="./img/sponsors/everyinfra.svg" alt="EveryInfra" width="250" height="100"><br>
+        <strong>EveryInfra</strong>
+      </a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="middle" width="33%">
       <a href="https://evomi.com?utm_source=github&amp;utm_medium=banner&amp;utm_campaign=gosom-maps">
         <img src="./img/sponsors/evomi.svg" alt="Evomi" width="250" height="100"><br>
         <strong>Evomi</strong>
       </a>
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="middle" width="33%">
       <a href="https://gmapsextractor.com?utm_source=github&amp;utm_medium=banner&amp;utm_campaign=gosom">
         <img src="./img/sponsors/g-maps-extractor.svg" alt="G Maps Extractor" width="250" height="100"><br>
@@ -310,14 +316,14 @@ These sponsors help support development and maintenance of Google Maps Scraper.
         <strong>HasData</strong>
       </a>
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="middle" width="33%">
       <a href="https://go.nodemaven.com/GoogleMapsScrapperoctober">
         <img src="./img/sponsors/nodemaven.svg" alt="NodeMaven" width="250" height="100"><br>
         <strong>NodeMaven</strong>
       </a>
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="middle" width="33%">
       <a href="https://www.rapidproxy.io/?ref=gosom">
         <img src="./img/sponsors/rapidproxy.svg" alt="RapidProxy" width="250" height="100"><br>
@@ -330,14 +336,14 @@ These sponsors help support development and maintenance of Google Maps Scraper.
         <strong>Scrap.io</strong>
       </a>
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="middle" width="33%">
       <a href="https://www.searchapi.io/google-maps?via=gosom&amp;utm_source=github&amp;utm_medium=sponsorship&amp;utm_campaign=gosom">
         <img src="./img/sponsors/searchapi.svg" alt="SearchApi" width="250" height="100"><br>
         <strong>SearchApi</strong>
       </a>
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="middle" width="33%">
       <a href="https://serpapi.com/?utm_source=google-maps-scraper">
         <img src="./img/sponsors/serpapi.svg" alt="SerpApi" width="250" height="100"><br>
@@ -350,7 +356,6 @@ These sponsors help support development and maintenance of Google Maps Scraper.
         <strong>TalorData</strong>
       </a>
     </td>
-    <td align="center" valign="middle" width="33%"><a href="https://github.com/sponsors/gosom">Become a sponsor</a></td>
   </tr>
 </table>
 
