@@ -19,7 +19,6 @@ import (
 	"github.com/gosom/google-maps-scraper/grid"
 	"github.com/gosom/google-maps-scraper/runner"
 	"github.com/gosom/google-maps-scraper/runner/filerunner"
-	"github.com/gosom/google-maps-scraper/runner/resume"
 )
 
 const jsonResults = "results.jsonl"
@@ -133,7 +132,7 @@ func runScrape(ctx context.Context, dir string, j *job, runCell cellScraper) err
 	}
 
 	writer := &jobWriter{
-		ctx: ctx, dir: dir, job: j, ids: resume.NewIdentitySet(),
+		ctx: ctx, dir: dir, job: j, ids: gmaps.NewIdentitySet(),
 		json: json.NewEncoder(jsonFile), csv: csvWriter,
 	}
 	p := &j.Plan

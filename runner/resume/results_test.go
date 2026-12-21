@@ -108,3 +108,31 @@ func TestLoadJSONLIdentitiesRepairsIncompleteTrailingRecord(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, `{"place_id":"place-a"}`+"\n", string(repaired))
 }
+
+func TestResumeMatchesTrackedLinks(t *testing.T) {
+	t.Parallel()
+
+	const link = "https://www.google.com/maps/place/Clinic?cid=42"
+
+	for _, tc := range []struct {
+		name  string
+		jsonl bool
+		body  string
+	}{
+		{"CSV", false, "link,place_id\n" + link + "&g_ep=old,a\n"},
+		{"JSONL", true, `{"link":"` + link + `&g_ep=old","place_id":"a"}` + "\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			path := filepath.Join(t.TempDir(), "results")
+			require.NoError(t, os.WriteFile(path, []byte(tc.body), 0o600))
+			ids, err := resume.LoadResultIdentities(path, tc.jsonl)
+			require.NoError(t, err)
+			require.True(t, ids.Has(link+"&g_ep=old"))
+			require.True(t, ids.HasEntry(&gmaps.Entry{Link: link + "&g_ep=new"}))
+			require.False(t, ids.HasEntry(&gmaps.Entry{Link: link, PlaceID: "b"}))
+			require.False(t, ids.Clone().AddIfNotExists(t.Context(), link))
+		})
+	}
+}

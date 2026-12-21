@@ -1,7 +1,6 @@
 package resume
 
 import (
-	"context"
 	"encoding/csv"
 	"encoding/json"
 	"errors"
@@ -9,134 +8,31 @@ import (
 	"io"
 	"os"
 	"strings"
-	"sync"
 
 	"github.com/gosom/google-maps-scraper/gmaps"
 )
 
-// IdentitySet tracks stable place identities already emitted to a result file.
-type IdentitySet struct {
-	mu   sync.RWMutex
-	keys map[string]struct{}
-}
+// IdentitySet tracks exact place identities across results.
+type IdentitySet = gmaps.IdentitySet
 
 // NewIdentitySet creates an empty result identity set.
 func NewIdentitySet() *IdentitySet {
-	return &IdentitySet{
-		keys: make(map[string]struct{}),
-	}
+	return gmaps.NewIdentitySet()
 }
 
-// Add records a stable identity key. Empty keys are ignored.
-func (s *IdentitySet) Add(key string) {
-	key = strings.TrimSpace(key)
-	if key == "" {
-		return
-	}
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	s.keys[key] = struct{}{}
-}
-
-// Has reports whether key has already been recorded.
-func (s *IdentitySet) Has(key string) bool {
-	key = strings.TrimSpace(key)
-	if key == "" {
-		return false
-	}
-
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-
-	_, ok := s.keys[key]
-
-	return ok
-}
-
-// Clone returns an independent copy of the identity set.
-func (s *IdentitySet) Clone() *IdentitySet {
-	clone := NewIdentitySet()
-
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-
-	for key := range s.keys {
-		clone.keys[key] = struct{}{}
-	}
-
-	return clone
-}
-
-// HasEntry reports whether any stable identity for entry is already recorded.
-func (s *IdentitySet) HasEntry(entry *gmaps.Entry) bool {
-	if entry == nil {
-		return false
-	}
-
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-
-	for _, key := range entryIdentities(entry) {
-		if _, ok := s.keys[key]; ok {
-			return true
-		}
-	}
-
-	return false
-}
-
-// AddIfNotExists implements deduper.Deduper for discovered place URLs.
-func (s *IdentitySet) AddIfNotExists(_ context.Context, key string) bool {
-	key = strings.TrimSpace(key)
-	if key == "" {
-		return false
-	}
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if _, ok := s.keys[key]; ok {
-		return false
-	}
-
-	s.keys[key] = struct{}{}
-
-	return true
-}
-
-// AddEntry records all stable identities for entry.
-func (s *IdentitySet) AddEntry(entry *gmaps.Entry) {
-	if entry == nil {
-		return
-	}
-
-	for _, key := range entryIdentities(entry) {
-		s.Add(key)
-	}
-}
-
-func entryIdentities(entry *gmaps.Entry) []string {
-	values := []string{entry.PlaceID, entry.Cid, entry.DataID, entry.Link}
-	identities := make([]string, 0, len(values))
-
-	for _, value := range values {
-		if value = strings.TrimSpace(value); value != "" {
-			identities = append(identities, value)
-		}
-	}
-
-	return identities
-}
-
-// EntryIdentity returns the preferred stable identity for entry.
+// EntryIdentity returns the original unprefixed key for callers of the resume API.
+//
+// Deprecated: use entry.Identity for new comparisons.
 func EntryIdentity(entry *gmaps.Entry) string {
-	if entry == nil {
-		return ""
+	if entry != nil {
+		for _, value := range []string{entry.PlaceID, entry.Cid, entry.DataID, entry.Link} {
+			if key := strings.TrimSpace(value); key != "" {
+				return key
+			}
+		}
 	}
 
-	return firstNonEmpty(entry.PlaceID, entry.Cid, entry.DataID, entry.Link)
+	return ""
 }
 
 // LoadResultIdentities reads existing CSV or JSONL results into an IdentitySet.
@@ -263,29 +159,19 @@ func loadCSVIdentities(r io.Reader, ids *IdentitySet) error {
 			return fmt.Errorf("read CSV row: %w", err)
 		}
 
-		addCSVValues(ids, row, indexes, "place_id", "cid", "data_id", "link")
+		value := func(name string) string {
+			if i, ok := indexes[name]; ok {
+				return row[i]
+			}
+
+			return ""
+		}
+
+		ids.AddEntry(&gmaps.Entry{
+			PlaceID: value("place_id"), DataID: value("data_id"),
+			Cid: value("cid"), Link: value("link"),
+		})
 	}
 
 	return nil
-}
-
-func addCSVValues(ids *IdentitySet, row []string, indexes map[string]int, names ...string) {
-	for _, name := range names {
-		index, ok := indexes[name]
-		if !ok || index >= len(row) {
-			continue
-		}
-
-		ids.Add(row[index])
-	}
-}
-
-func firstNonEmpty(values ...string) string {
-	for _, value := range values {
-		if value = strings.TrimSpace(value); value != "" {
-			return value
-		}
-	}
-
-	return ""
 }

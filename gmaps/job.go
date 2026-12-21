@@ -153,39 +153,34 @@ func (j *GmapJob) Process(ctx context.Context, resp *scrapemate.Response) (_ any
 		return nil, nil, fmt.Errorf("could not convert to goquery document")
 	}
 
+	var opts []PlaceJobOptions
+	if j.ExitMonitor != nil {
+		opts = append(opts, WithPlaceJobExitMonitor(j.ExitMonitor))
+	}
+
+	if j.WriterManagedCompletion {
+		opts = append(opts, WithPlaceJobWriterManagedCompletion())
+	}
+
 	var next []scrapemate.IJob
 
+	addPlace := func(link string) {
+		if link == "" {
+			return
+		}
+
+		if j.Deduper != nil && !j.Deduper.AddIfNotExists(ctx, placeURLKey(link)) {
+			return
+		}
+
+		next = append(next, NewPlaceJob(j.ID, j.LangCode, link, j.ExtractEmail, j.ExtractExtraReviews, opts...))
+	}
+
 	if strings.Contains(resp.URL, "/maps/place/") {
-		jopts := []PlaceJobOptions{}
-		if j.ExitMonitor != nil {
-			jopts = append(jopts, WithPlaceJobExitMonitor(j.ExitMonitor))
-		}
-
-		if j.WriterManagedCompletion {
-			jopts = append(jopts, WithPlaceJobWriterManagedCompletion())
-		}
-
-		placeJob := NewPlaceJob(j.ID, j.LangCode, resp.URL, j.ExtractEmail, j.ExtractExtraReviews, jopts...)
-
-		next = append(next, placeJob)
+		addPlace(resp.URL)
 	} else {
 		doc.Find(`div[role=feed] div[jsaction]>a`).Each(func(_ int, s *goquery.Selection) {
-			if href := s.AttrOr("href", ""); href != "" {
-				jopts := []PlaceJobOptions{}
-				if j.ExitMonitor != nil {
-					jopts = append(jopts, WithPlaceJobExitMonitor(j.ExitMonitor))
-				}
-
-				if j.WriterManagedCompletion {
-					jopts = append(jopts, WithPlaceJobWriterManagedCompletion())
-				}
-
-				nextJob := NewPlaceJob(j.ID, j.LangCode, href, j.ExtractEmail, j.ExtractExtraReviews, jopts...)
-
-				if j.Deduper == nil || j.Deduper.AddIfNotExists(ctx, href) {
-					next = append(next, nextJob)
-				}
-			}
+			addPlace(s.AttrOr("href", ""))
 		})
 	}
 
