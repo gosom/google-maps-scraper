@@ -261,7 +261,7 @@ The table describes CLI modes. The MCP server selects fast mode by default and c
 
 Both modes extract names, categories, addresses, phone numbers, websites, hours, ratings, review totals, coordinates, place IDs, listing links, and CIDs when available.
 
-Fast mode includes descriptions, amenities, and booking or ordering links when available. It includes ratings and review totals, but not individual reviews, star-by-star breakdowns, owner details, or emails. See [Fast Mode](#fast-mode) for an example.
+Fast mode includes descriptions, amenities, and booking or ordering links when available. It includes ratings and review totals, but not individual reviews, star-by-star breakdowns, or owner details. Add `-email` to check business websites. See [Fast Mode](#fast-mode) for an example.
 
 Available fields and results depend on what Google returns. A search is not a complete directory of every business in an area.
 
@@ -770,7 +770,9 @@ printf '%s\n' 'cafes in Athens, Greece' > queries.txt
 - `-depth 3` requests up to three batches of about 20 results each. The default is 10 batches. Google may return fewer results.
 - `-zoom` must be between 1 and 21. The default is 15.
 
-Fast mode includes ratings and review totals, but not individual reviews, star-by-star breakdowns, owner details, or emails. It does not visit business websites.
+Fast mode includes ratings and review totals, but not individual reviews, star-by-star breakdowns, or owner details.
+
+Add `-email` to check business websites for public email addresses without launching a browser. This takes extra time. Businesses stay in the results even if their website fails to load.
 
 When available, it also includes descriptions, amenities, booking and ordering links, and opening-status text. A status such as “Closed · Opens 9 AM” describes opening hours; it does not mean the business has closed permanently.
 

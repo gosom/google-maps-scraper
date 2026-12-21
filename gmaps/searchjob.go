@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"sync"
 	"uuid"
 
 	"github.com/gosom/google-maps-scraper/exiter"
@@ -37,6 +38,7 @@ type SearchJob struct {
 	maxDepth                int
 	batch                   int
 	seen                    *IdentitySet
+	extractEmail            bool
 	ExitMonitor             exiter.Exiter
 	WriterManagedCompletion bool
 }
@@ -67,6 +69,11 @@ func NewSearchJob(params *MapSearchParams, opts ...SearchJobOptions) *SearchJob 
 	}
 
 	return &job
+}
+
+// WithSearchJobEmail enables website email extraction for each result batch.
+func WithSearchJobEmail(enabled bool) SearchJobOptions {
+	return func(j *SearchJob) { j.extractEmail = enabled }
 }
 
 func WithSearchJobExitMonitor(exitMonitor exiter.Exiter) SearchJobOptions {
@@ -133,6 +140,10 @@ func (j *SearchJob) Process(ctx context.Context, resp *scrapemate.Response) (_ a
 	entries = filterAndSortEntriesWithinRadius(entries,
 		j.params.Location.Lat, j.params.Location.Lon, j.params.Location.Radius)
 
+	if j.extractEmail {
+		enrichBatchEmails(ctx, entries)
+	}
+
 	var next []scrapemate.IJob
 	if rawCount >= searchBatchSize && newCount > 0 && j.batch+1 < j.maxDepth {
 		next = []scrapemate.IJob{j.nextBatch(seen)}
@@ -148,6 +159,35 @@ func (j *SearchJob) Process(ctx context.Context, resp *scrapemate.Response) (_ a
 	}
 
 	return entries, next, nil
+}
+
+// Use the restricted email client directly. Fast mode's fetcher skips BrowserActions.
+func enrichBatchEmails(ctx context.Context, entries []*Entry) {
+	const maxConcurrentSites = 4
+
+	var group sync.WaitGroup
+
+	slots := make(chan struct{}, maxConcurrentSites)
+
+	for _, entry := range entries {
+		if ctx.Err() != nil {
+			break
+		}
+
+		if !entry.IsWebsiteValidForEmail() {
+			continue
+		}
+
+		slots <- struct{}{}
+
+		group.Go(func() {
+			defer func() { <-slots }()
+
+			EnrichWebsiteEmails(ctx, entry)
+		})
+	}
+
+	group.Wait()
 }
 
 func (j *SearchJob) uniqueEntries(entries []*Entry) (unique []*Entry, seen *IdentitySet) {
