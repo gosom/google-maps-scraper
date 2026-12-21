@@ -2,6 +2,9 @@ package runner_test
 
 import (
 	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -156,45 +159,85 @@ func (t *recordingSeedTracker) SeedDiscovered(string, int) error {
 	return nil
 }
 
-// Fast mode uses the stealth fetcher but never enqueues website enrichment jobs,
-// even when the shared configuration has email extraction enabled.
-func TestFastSeedJobsDoNotEnqueueEmailExtraction(t *testing.T) {
+func TestFastSeedJobEmailExtraction(t *testing.T) {
 	t.Parallel()
 
-	jobs, err := runner.CreateSeedJobs(true, "en", strings.NewReader("coffee"),
-		1, true, "34.7,33.0", 15, 100000, nil, nil, false)
-	require.NoError(t, err)
-	require.Len(t, jobs, 1)
-	require.IsType(t, &gmaps.SearchJob{}, jobs[0])
-
-	business := make([]any, 79)
-	business[7] = []any{"https://example.org"}
-	business[9] = []any{nil, nil, 34.7, 33.0}
-	business[11] = "Cafe"
-	business[78] = "place-1"
-	item := make([]any, 15)
-	item[14] = business
-	body, err := json.Marshal([]any{[]any{nil, []any{nil, item}}})
-	require.NoError(t, err)
-	data, next, err := jobs[0].Process(t.Context(), &scrapemate.Response{
-		Body: append([]byte(")]}'\n"), body...),
-	})
-	require.NoError(t, err)
-	require.Empty(t, next)
-
-	entries, ok := data.([]*gmaps.Entry)
-	require.True(t, ok)
-	require.NotEmpty(t, entries)
-
-	withWebsite := 0
-
-	for _, entry := range entries {
-		if entry.WebSite != "" {
-			withWebsite++
+	// Answer CONNECT locally so the restricted email client never needs external DNS or HTTP.
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodConnect || r.Host != "93.184.216.34:80" {
+			t.Errorf("unexpected proxy request %s %s", r.Method, r.Host)
+			return
 		}
 
-		require.Empty(t, entry.Emails)
+		conn, rw, err := http.NewResponseController(w).Hijack()
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer conn.Close()
+
+		if _, err := fmt.Fprint(conn, "HTTP/1.1 200 OK\r\n\r\n"); err != nil {
+			t.Error(err)
+			return
+		}
+
+		req, err := http.ReadRequest(rw.Reader)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer req.Body.Close()
+
+		body := `<a href="/contact">Contact</a>`
+		if req.URL.Path == "/contact" {
+			body = `<a href="mailto:hello@example.org">Email</a>`
+		}
+
+		if _, err := fmt.Fprintf(conn, "HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n%s", len(body), body); err != nil {
+			t.Error(err)
+		}
+	}))
+	t.Cleanup(proxy.Close)
+
+	ctx := gmaps.WithEmailProxies(t.Context(), []string{proxy.URL})
+	items := make([]any, 1, 4)
+
+	for i, site := range []string{"http://93.184.216.34", "http://127.0.0.1", ""} {
+		business := make([]any, 79)
+		business[7] = []any{site}
+		business[9] = []any{nil, nil, 34.7, 33.0}
+		business[11] = fmt.Sprintf("Cafe %d", i)
+		business[78] = fmt.Sprintf("place-%d", i)
+		item := make([]any, 15)
+		item[14] = business
+		items = append(items, item)
 	}
 
-	require.Positive(t, withWebsite, "fixture must contain websites that could be enriched")
+	body, err := json.Marshal([]any{[]any{nil, items}})
+	require.NoError(t, err)
+
+	for _, enabled := range []bool{false, true} {
+		jobs, err := runner.CreateSeedJobs(true, "en", strings.NewReader("coffee"),
+			1, enabled, "34.7,33.0", 15, 100000, nil, nil, false)
+		require.NoError(t, err)
+		require.Len(t, jobs, 1)
+
+		data, next, err := jobs[0].Process(ctx, &scrapemate.Response{
+			Body: append([]byte(")]}'\n"), body...),
+		})
+		require.NoError(t, err)
+		require.Empty(t, next)
+
+		entries, ok := data.([]*gmaps.Entry)
+		require.True(t, ok)
+		require.Len(t, entries, 3)
+
+		for _, entry := range entries {
+			if enabled && entry.PlaceID == "place-0" {
+				require.Equal(t, []string{"hello@example.org"}, entry.Emails)
+			} else {
+				require.Empty(t, entry.Emails)
+			}
+		}
+	}
 }

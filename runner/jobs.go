@@ -150,7 +150,10 @@ func CreateSeedJobs(
 				Hl:        langCode,
 			}
 
-			opts := []gmaps.SearchJobOptions{gmaps.WithSearchJobDepth(maxDepth)}
+			opts := []gmaps.SearchJobOptions{
+				gmaps.WithSearchJobDepth(maxDepth),
+				gmaps.WithSearchJobEmail(email),
+			}
 
 			if exitMonitor != nil {
 				opts = append(opts, gmaps.WithSearchJobExitMonitor(exitMonitor))

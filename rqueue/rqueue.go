@@ -199,6 +199,7 @@ func (w *ScrapeWorker) Work(ctx context.Context, job *river.Job[ScrapeJobArgs]) 
 
 		searchJob := gmaps.NewSearchJob(params,
 			gmaps.WithSearchJobDepth(maxDepth),
+			gmaps.WithSearchJobEmail(args.Email),
 			gmaps.WithSearchJobExitMonitor(exitMon),
 			gmaps.WithSearchJobWriterManagedCompletion(),
 		)
