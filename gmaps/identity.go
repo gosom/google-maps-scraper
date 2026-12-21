@@ -1,6 +1,7 @@
 package gmaps
 
 import (
+	"net/url"
 	"slices"
 	"strings"
 )
@@ -40,6 +41,31 @@ func (e *Entry) Identities() []string {
 	}
 
 	return keys
+}
+
+// Maps feed URLs carry stable IDs even when the display name or coordinates change.
+func discoveredPlace(inputID, link string) *Entry {
+	entry := &Entry{ID: inputID, Link: link}
+
+	u, err := url.Parse(link)
+	if err != nil || !isGoogleMapsURL(link) {
+		return entry
+	}
+
+	_, data, _ := strings.Cut(u.Path, "/data=")
+	for field := range strings.SplitSeq(data, "!") {
+		if id, ok := strings.CutPrefix(field, "19s"); ok && id != "" {
+			entry.PlaceID = id
+		}
+
+		if id, ok := strings.CutPrefix(field, "1s"); ok {
+			if cid := cidFromDataID(id); cid != "" {
+				entry.DataID, entry.Cid = id, cid
+			}
+		}
+	}
+
+	return entry
 }
 
 // placeURLKey ignores Maps tracking only for comparisons. The original URL

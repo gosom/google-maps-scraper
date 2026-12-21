@@ -196,3 +196,26 @@ func (m *searchMonitor) Run(context.Context)              {}
 func (m *searchMonitor) IncrSeedCompleted(n int)          { m.seeds += n }
 func (m *searchMonitor) IncrPlacesFound(n int)            { m.found += n }
 func (m *searchMonitor) IncrPlacesCompleted(n int)        { m.completed += n }
+
+func TestSearchJobSkipsSavedPageAndContinues(t *testing.T) {
+	t.Parallel()
+
+	monitor := &searchMonitor{}
+	job := newPaginatedSearch(2, monitor)
+	job.SkipPlace = func(_ context.Context, e *gmaps.Entry) bool {
+		require.Equal(t, job.ID, e.ID)
+		return e.PlaceID != "place-21"
+	}
+
+	data, next, err := job.Process(t.Context(), searchResponse(t, 0, 20, false))
+	require.NoError(t, err)
+	require.Empty(t, data)
+	require.Len(t, next, 1)
+	require.Zero(t, monitor.seeds)
+
+	data, next, err = next[0].Process(t.Context(), searchResponse(t, 20, 2, false))
+	require.NoError(t, err)
+	require.Empty(t, next)
+	require.Len(t, data, 1)
+	require.Equal(t, searchMonitor{seeds: 1, found: 1, completed: 1}, *monitor)
+}

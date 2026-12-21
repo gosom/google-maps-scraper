@@ -58,6 +58,7 @@ type Config struct {
 	ResultsFile              string
 	JSON                     bool
 	SQLite                   bool
+	SkipExisting             bool
 	LangCode                 string
 	Debug                    bool
 	Dsn                      string
@@ -124,6 +125,7 @@ func ParseConfig() *Config {
 	flag.StringVar(&cfg.Dsn, "dsn", "", "database connection string [only valid with database provider]")
 	flag.BoolVar(&cfg.ProduceOnly, "produce", false, "produce seed jobs only (requires dsn)")
 	flag.DurationVar(&cfg.ExitOnInactivityDuration, "exit-on-inactivity", 0, "exit after inactivity duration (e.g., '5m')")
+	flag.BoolVar(&cfg.SkipExisting, "skip-existing", false, "skip places already saved in the SQLite results database")
 	flag.BoolVar(&cfg.SQLite, "sqlite", false, "save places to a SQLite database specified by -results")
 	flag.BoolVar(&cfg.JSON, "json", false, "produce JSON output instead of CSV")
 	flag.BoolVar(&cfg.Email, "email", false, "extract emails from websites")

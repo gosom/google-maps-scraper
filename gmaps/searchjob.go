@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"sync"
 	"uuid"
 
@@ -41,6 +42,7 @@ type SearchJob struct {
 	extractEmail            bool
 	ExitMonitor             exiter.Exiter
 	WriterManagedCompletion bool
+	SkipPlace               func(context.Context, *Entry) bool
 }
 
 func NewSearchJob(params *MapSearchParams, opts ...SearchJobOptions) *SearchJob {
@@ -139,6 +141,15 @@ func (j *SearchJob) Process(ctx context.Context, resp *scrapemate.Response) (_ a
 	newCount := len(entries)
 	entries = filterAndSortEntriesWithinRadius(entries,
 		j.params.Location.Lat, j.params.Location.Lon, j.params.Location.Radius)
+
+	// Pagination depends on new results in this search, even if a whole page is saved.
+	if j.SkipPlace != nil {
+		found := len(entries)
+		entries = slices.DeleteFunc(entries, func(entry *Entry) bool {
+			return j.SkipPlace(ctx, entry)
+		})
+		scrapemate.GetLoggerFromContext(ctx).Info("search batch", "found", found, "skipped", found-len(entries))
+	}
 
 	if j.extractEmail {
 		enrichBatchEmails(ctx, entries)
