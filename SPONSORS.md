@@ -29,6 +29,7 @@ For help configuring proxies, see [proxy setup and sponsors](docs/proxies.md).
 - [**Webshare — Featured Sponsor**](#webshare)
 - [Byteful](#byteful)
 - [Coreclaw](#coreclaw)
+- [EveryInfra](#everyinfra)
 - [Evomi](#evomi)
 - [G Maps Extractor](#g-maps-extractor)
 - [HasData](#hasdata)
@@ -63,6 +64,18 @@ Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus 
 [![Coreclaw - Full-stack web scraping and data extraction platform](./img/coreclaw.png)](https://www.coreclaw.com/?utm_source=github&utm_medium=referral&utm_campaign=gosom&utm_term=&utm_id=gosom)
 
 Find ready-made workers for public websites, run them instantly, and get structured data you can export or connect anywhere. [**Get free test for $3 →**](https://www.coreclaw.com/?utm_source=github&utm_medium=referral&utm_campaign=gosom&utm_term=&utm_id=gosom)
+
+---
+
+## EveryInfra
+
+[Visit EveryInfra](https://everyinfra.com/app?ref=gosom) — Hosted Google Maps API and remote MCP server
+
+[![EveryInfra — Hosted Google Maps and public data APIs](./img/everyinfra-gosom-banner-1200x300.svg)](https://everyinfra.com/app?ref=gosom)
+
+EveryInfra offers 138 public data APIs with 1,134 structured endpoints covering Google Maps, YouTube, TikTok, X, LinkedIn, Amazon, and more. Connect an MCP client to `https://api.everyinfra.com/mcp` to use the hosted service.
+
+Pay-as-you-go pricing starts at US$0.56 per 1,000 calls, with no monthly minimum. You can set a spending cap for each API key. [**Open the EveryInfra console →**](https://everyinfra.com/app?ref=gosom)
 
 ---
 
