@@ -46,6 +46,16 @@ Run locally with the CLI, Web UI, REST API, or directly from an AI agent. Free a
 
 ## Quick Start
 
+*Sponsored by Scrap.io*
+
+[**No time for code?** Extract ALL Google Maps listings of a country in 2 clicks, without keywords or limits. **Try it now for free**](https://scrap.io?utm_medium=ads&utm_source=github_gosom_gmap_scraper&utm_content=quick_start)
+
+<p>
+  <a href="https://scrap.io?utm_medium=ads&amp;utm_source=github_gosom_gmap_scraper&amp;utm_content=quick_start">
+    <img src="./img/scrap-io-banner.png" alt="Extract Google Maps listings with Scrap.io" width="600">
+  </a>
+</p>
+
 ### Use an AI Agent
 
 In Codex or Claude Code, connect Google Maps Scraper once with the [setup prompt](#install-with-one-prompt). Then paste this into chat.
@@ -420,7 +430,7 @@ docker pull gosom/google-maps-scraper
 
 ### Build from Source
 
-Requirements: Go 1.27.4+
+Requirements: Go 1.27.5+
 
 ```bash
 git clone https://github.com/gosom/google-maps-scraper.git
