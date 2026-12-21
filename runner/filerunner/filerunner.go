@@ -267,7 +267,7 @@ func (r *fileRunner) Close(context.Context) error {
 
 func (r *fileRunner) seedJobOptions() []runner.SeedJobOption {
 	if r.cfg.SQLite {
-		return []runner.SeedJobOption{runner.WithDeterministicSeedIDs()}
+		return []runner.SeedJobOption{runner.WithSeedIDPrefix("input:")}
 	}
 
 	if !r.cfg.Resume {

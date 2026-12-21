@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/gosom/scrapemate"
@@ -171,4 +172,47 @@ func TestSQLiteOutputValidation(t *testing.T) {
 	raw, err := os.ReadFile(path)
 	require.NoError(t, err)
 	require.Equal(t, "existing results\n", string(raw))
+}
+
+func TestSQLiteInputIDs(t *testing.T) {
+	t.Parallel()
+
+	const query = "dentists in Denver CO"
+
+	r := &fileRunner{cfg: &runner.Config{SQLite: true}}
+	jobs, err := runner.CreateSeedJobs(true, "en", strings.NewReader(query+"\ncoffee#!#resume:custom"),
+		1, false, "39.74,-104.99", 15, 10000, nil, nil, false, r.seedJobOptions()...)
+	require.NoError(t, err)
+	require.Len(t, jobs, 2)
+
+	const digest = "cb6818b162072dd7d5a590a57172cabde677c7b2f3de023fdf76b20541d2a58a"
+	require.Equal(t, "input:"+digest, jobs[0].GetID())
+	require.Equal(t, "resume:custom", jobs[1].GetID())
+
+	path := filepath.Join(t.TempDir(), "places.db")
+	sqliteResults(t, path, true, []*gmaps.Entry{
+		{ID: "resume:" + digest, PlaceID: "A"},
+		{ID: "resume:custom", PlaceID: "B"},
+	})
+
+	w, err := newSQLiteWriter(path)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, w.db.Close()) })
+
+	for i, place := range []string{"A", "B"} {
+		var input, saved string
+
+		err := w.db.QueryRow(`SELECT input_id, data ->> '$.input_id' FROM places
+			JOIN place_inputs ON places.id = place_inputs.place_id WHERE google_place_id = ?`, place).Scan(&input, &saved)
+		require.NoError(t, err)
+		require.Equal(t, jobs[i].GetID(), input)
+		require.Equal(t, input, saved)
+	}
+
+	require.NoError(t, w.write(t.Context(), &gmaps.Entry{ID: jobs[0].GetID(), PlaceID: "A"}))
+
+	var count int
+
+	require.NoError(t, w.db.QueryRow("SELECT count(*) FROM place_inputs").Scan(&count))
+	require.Equal(t, 2, count)
 }

@@ -525,7 +525,7 @@ The agent helpers require Node.js 20+ and either a native binary or Docker on ma
 <a id="extracted-data-points"></a>
 
 <details>
-<summary><strong>Output fields: 37 CSV columns and JSON differences</strong></summary>
+<summary><strong>Output fields: 38 CSV columns and JSON differences</strong></summary>
 
 The table lists **CSV column names**. Fields may be empty when Google does not provide the data or the selected mode does not collect it.
 
@@ -570,12 +570,13 @@ With `-json`, output is **JSON Lines**: one business object per line, not a JSON
 | 35 | `user_reviews_extended` | Additional anonymously available reviews (requires `-extra-reviews`) |
 | 36 | `emails` | Extracted email addresses (requires `-email` flag) |
 | 37 | `review_collection` | Collection status, method, collected/expected counts, and stopping reason (with `-extra-reviews`) |
+| 38 | `social_links` | Social profile URLs found during website email extraction |
 
 With `-extra-reviews`, the scraper observes the anonymous browser's own review responses and uses visible review cards as a fallback. It does not sign in. Google may expose only a small sample; increasing scroll depth or retrying cannot guarantee the full reported review count.
 
 `review_collection.status` is `complete` when the collected count reaches the reported total, `limited` when Google explicitly serves a limited view, and `partial` for other stopping conditions. The object includes `method` (`browser`, `dom`, or `none`), `collected`, `expected`, and a `reason` when incomplete. The JSON field is omitted unless extra reviews were requested; the CSV column is appended after `emails`.
 
-Resuming an older CSV preserves its existing columns. Start a new output file to include `review_collection` if the older file does not have that column.
+Resuming an older CSV preserves its existing columns. Start a new output file to include newer columns.
 
 </details>
 
@@ -741,6 +742,8 @@ Email extraction is **disabled by default**. When enabled, the scraper visits ea
 ```bash
 ./google-maps-scraper -input queries.txt -results results.csv -email
 ```
+
+The same pages are checked for links to Facebook, Instagram, LinkedIn, X (Twitter), TikTok, and YouTube profiles. The scraper does not visit these profiles or verify ownership. `social_links` is a comma-separated list in CSV and an array in JSON and SQLite result data when links are found.
 
 > **Note:** Email extraction increases processing time significantly.
 

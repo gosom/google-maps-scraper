@@ -34,4 +34,17 @@ CREATE TABLE IF NOT EXISTS place_inputs (
     place_id INTEGER NOT NULL REFERENCES places(id) ON DELETE CASCADE,
     PRIMARY KEY (input_id, place_id)
 );
+
+-- Older SQLite runs used the resume prefix followed by a lowercase SHA-256 digest.
+UPDATE places
+SET data = json_set(data, '$.input_id', 'input:' || substr(data ->> '$.input_id', 8))
+WHERE id IN (SELECT place_id FROM place_inputs WHERE input_id GLOB 'resume:*')
+  AND data ->> '$.input_id' GLOB 'resume:*'
+  AND length(data ->> '$.input_id') = 71
+  AND substr(data ->> '$.input_id', 8) NOT GLOB '*[^0-9a-f]*';
+
+UPDATE OR REPLACE place_inputs
+SET input_id = 'input:' || substr(input_id, 8)
+WHERE input_id GLOB 'resume:*' AND length(input_id) = 71
+  AND substr(input_id, 8) NOT GLOB '*[^0-9a-f]*';
 COMMIT;
