@@ -257,7 +257,7 @@ The table describes CLI modes. The MCP server selects fast mode by default and c
 | What you need | Use | How it works |
 |---|---|---|
 | Business details, with optional reviews and emails | **Default mode** | Opens individual Google Maps listings. Add `-email` to visit business websites or `-extra-reviews` for more reviews. |
-| Business lists without opening a browser | **Fast mode** | Fetches search results over HTTP. Requires `-geo`; `-depth` controls result batches. |
+| Business lists without opening a browser | **Fast mode** | Fetches search results over HTTP. Use `-geo` for one center or `-grid-bbox` for an area. |
 
 Both modes extract names, categories, addresses, phone numbers, websites, hours, ratings, review totals, coordinates, place IDs, listing links, and CIDs when available.
 
@@ -631,7 +631,7 @@ Location Settings:
   -lang string       Language code, e.g., 'de' for German (default: "en")
   -geo string        Coordinates for search, e.g., '37.7749,-122.4194'
   -zoom int          Zoom level 0-21; fast mode requires 1-21 (default: 15)
-  -radius float      Keep results within this distance in meters; fast mode only (default: 10000)
+  -radius float      Fast mode radius in meters for -geo (default: 10000)
   -grid-bbox string  Bounding box for grid scraping, format: "minLat,minLon,maxLat,maxLon"
   -grid-cell float   Grid cell size in km (default: 1.0, used with -grid-bbox)
   -grid-strict       Keep only places whose coordinates are inside -grid-bbox
@@ -660,7 +660,7 @@ Advanced:
 
 Notes:
   -grid-bbox requires a valid zoom level (1-21)
-  -fast-mode cannot be used together with -grid-bbox
+  -fast-mode requires -geo or -grid-bbox
 ```
 
 Run `./google-maps-scraper -h` for the complete list.
@@ -796,8 +796,8 @@ printf '%s\n' 'cafes in Athens, Greece' > queries.txt
   -geo '37.98376,23.72784'
 ```
 
-- `-geo` sets the search center as latitude,longitude. It is required.
-- `-radius` keeps results within the given distance in meters. It applies only to fast mode.
+- `-geo` sets the search center as latitude,longitude. For multiple centers, use [grid scraping](#grid-scraping-bbox).
+- `-radius` keeps results within the given distance in meters. It applies only to fast mode with a single center.
 - `-depth 3` requests up to three batches of about 20 results each. The default is 10 batches. Google may return fewer results.
 - `-zoom` must be between 1 and 21. The default is 15.
 
@@ -836,11 +836,19 @@ Command example:
   -c 4
 ```
 
-Notes:
+Add `-fast-mode` to search each cell over HTTP. For example, to save progress in SQLite and resume interrupted searches, run the same command again.
+
+```bash
+./google-maps-scraper -input queries.txt -fast-mode \
+  -grid-bbox "38.0077,23.6719,38.0257,23.6947" -grid-cell 0.5 -grid-strict \
+  -zoom 16 -depth 3 -sqlite -results cafes.db -resume
+```
+
+- In fast mode, the grid supplies the search centers and uses `-grid-cell` as the radius in kilometers. This overrides `-geo` and `-radius`. The example searches within 500 m of each center, up to three batches per cell.
+- Overlapping cells can find the same place. CSV and JSON output keep one copy. SQLite also records which cells found it.
 - `-grid-bbox` guides where searches are launched from, but results are not strictly clipped to the box.
 - Add `-grid-strict` to keep only places whose coordinates fall inside the box, including its edges. This applies to all output formats. Places outside the box are still fetched before filtering.
 - When resuming, keep the same bounding box and strict-mode setting; use a fresh results file if you change either.
-- For strict distance filtering, use `-fast-mode` with `-geo` + `-radius` (or post-filter by latitude/longitude).
 
 </details>
 <a id="browser-page-concurrency"></a>

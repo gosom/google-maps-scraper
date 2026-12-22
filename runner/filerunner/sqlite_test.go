@@ -16,7 +16,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/gosom/google-maps-scraper/gmaps"
-	"github.com/gosom/google-maps-scraper/grid"
 	"github.com/gosom/google-maps-scraper/runner"
 )
 
@@ -281,14 +280,22 @@ func TestSQLiteSkipExisting(t *testing.T) {
 func TestSQLiteSkipExistingStrictGrid(t *testing.T) {
 	t.Parallel()
 
-	w, err := newSQLiteWriter(filepath.Join(t.TempDir(), "grid.db"))
+	path := filepath.Join(t.TempDir(), "grid.db")
+	sqliteResults(t, path, false, &gmaps.Entry{ID: "original", PlaceID: "outside", Latitude: 5, Longtitude: 6})
+
+	// A fast search finds the place inside the box, but -skip-existing keeps its stored coordinates.
+	r, err := New(&runner.Config{
+		RunMode: runner.RunModeFile, InputFile: "stdin", Concurrency: 1,
+		SQLite: true, ResultsFile: path, SkipExisting: true,
+		FastMode: true, GridStrict: true, GridBBox: "1,2,3,4",
+	})
 	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, w.db.Close()) })
+	t.Cleanup(func() { require.NoError(t, r.Close(context.Background())) })
 
-	require.NoError(t, w.write(t.Context(), &gmaps.Entry{ID: "original", PlaceID: "outside", Latitude: 5, Longtitude: 6}))
+	fr, ok := r.(*fileRunner)
+	require.True(t, ok)
 
-	w.skipExisting = true
-	w.bounds = &grid.BoundingBox{MinLat: 1, MaxLat: 3, MinLon: 2, MaxLon: 4}
+	w := fr.sqlite
 
 	entry := &gmaps.Entry{ID: "grid", PlaceID: "outside", Latitude: 2, Longtitude: 3}
 	found, err := w.linkExisting(t.Context(), entry)

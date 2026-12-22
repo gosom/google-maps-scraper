@@ -77,10 +77,6 @@ func newRunner(cfg *runner.Config, writer scrapemate.ResultWriter) (_ runner.Run
 			return nil, fmt.Errorf("-grid-strict requires -grid-bbox")
 		}
 
-		if cfg.FastMode {
-			return nil, fmt.Errorf("-fast-mode cannot be used together with -grid-bbox")
-		}
-
 		if _, err := grid.ParseBoundingBox(cfg.GridBBox); err != nil {
 			return nil, fmt.Errorf("invalid -grid-bbox: %w", err)
 		}
@@ -175,7 +171,7 @@ func (r *fileRunner) Run(ctx context.Context) (err error) {
 
 	if r.cfg.GridBBox != "" {
 		if r.cfg.FastMode {
-			return fmt.Errorf("-fast-mode cannot be used together with -grid-bbox")
+			seedOpts = append(seedOpts, runner.WithFastGrid(r.cfg.GridStrict))
 		}
 
 		bbox, bboxErr := grid.ParseBoundingBox(r.cfg.GridBBox)
