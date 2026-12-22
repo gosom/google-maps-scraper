@@ -10,6 +10,7 @@ import (
 	"uuid"
 
 	"github.com/gosom/google-maps-scraper/exiter"
+	"github.com/gosom/google-maps-scraper/grid"
 	"github.com/gosom/scrapemate"
 )
 
@@ -44,6 +45,7 @@ type SearchJob struct {
 	extractEmail            bool
 	ExitMonitor             exiter.Exiter
 	WriterManagedCompletion bool
+	Bounds                  *grid.BoundingBox
 	SkipPlace               func(context.Context, *Entry) bool
 }
 
@@ -94,8 +96,13 @@ func WithSearchJobWriterManagedCompletion() SearchJobOptions {
 
 // CheckpointKey identifies the fast search across all its HTTP batches.
 func (j *SearchJob) CheckpointKey() string {
-	return fmt.Sprintf("fast:%q:%q:%q:%v:%d:%t", j.inputID(), j.params.Query, j.params.Hl,
+	key := fmt.Sprintf("fast:%q:%q:%q:%v:%d:%t", j.inputID(), j.params.Query, j.params.Hl,
 		j.params.Location, j.maxDepth, j.extractEmail)
+	if j.Bounds != nil {
+		key += fmt.Sprintf(":%v", *j.Bounds)
+	}
+
+	return key
 }
 
 func (j *SearchJob) ProcessOnFetchError() bool {
@@ -149,6 +156,12 @@ func (j *SearchJob) Process(ctx context.Context, resp *scrapemate.Response) (_ a
 	newCount := len(entries)
 	entries = filterAndSortEntriesWithinRadius(entries,
 		j.params.Location.Lat, j.params.Location.Lon, j.params.Location.Radius)
+
+	if j.Bounds != nil {
+		entries = slices.DeleteFunc(entries, func(entry *Entry) bool {
+			return !j.Bounds.Contains(entry.Latitude, entry.Longtitude)
+		})
+	}
 
 	// Pagination depends on new results in this search, even if a whole page is saved.
 	if j.SkipPlace != nil {

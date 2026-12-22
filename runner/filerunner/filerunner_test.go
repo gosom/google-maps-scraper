@@ -36,7 +36,7 @@ func TestNewRejectsInvalidStrictGridConfiguration(t *testing.T) {
 	}{
 		{"missing box", "", false, "-grid-strict requires -grid-bbox"},
 		{"invalid box", "invalid", false, "invalid -grid-bbox"},
-		{"fast mode", "1,2,3,4", true, "-fast-mode cannot be used"},
+		{"invalid fast box", "invalid", true, "invalid -grid-bbox"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

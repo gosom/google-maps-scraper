@@ -67,6 +67,7 @@ func (w *sqliteWriter) configureSeeds(seedJobs []scrapemate.IJob, stop context.C
 			job.Deduper = deduper.New()
 			job.SkipPlace = skip
 		case *gmaps.SearchJob:
+			// Replace grid deduplication so SQLite can link every matching cell to the place.
 			job.SkipPlace = skip
 		}
 	}

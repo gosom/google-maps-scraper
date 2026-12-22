@@ -2,9 +2,11 @@ package runner
 
 import (
 	"bufio"
+	"context"
 	"crypto/sha256"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"plugin"
@@ -20,6 +22,7 @@ import (
 )
 
 type seedJobConfig struct {
+	fastGrid, gridStrict  bool
 	completedInputSkipper func(string) bool
 	completionTracker     gmaps.CompletionTracker
 	seedIDPrefix          string
@@ -27,6 +30,14 @@ type seedJobConfig struct {
 
 // SeedJobOption configures seed job creation.
 type SeedJobOption func(*seedJobConfig)
+
+// WithFastGrid uses HTTP searches for each grid cell, optionally clipping results to the box.
+func WithFastGrid(strict bool) SeedJobOption {
+	return func(cfg *seedJobConfig) {
+		cfg.fastGrid = true
+		cfg.gridStrict = strict
+	}
+}
 
 // WithCompletedInputSkipper skips seed jobs whose input IDs are complete.
 func WithCompletedInputSkipper(skipper func(string) bool) SeedJobOption {
@@ -140,35 +151,8 @@ func CreateSeedJobs(
 		if !fastmode {
 			job = gmaps.NewGmapJob(id, langCode, query, maxDepth, email, geoCoordinates, zoom, gmapOpts...)
 		} else {
-			jparams := gmaps.MapSearchParams{
-				Location: gmaps.MapLocation{
-					Lat:     lat,
-					Lon:     lon,
-					ZoomLvl: float64(zoom),
-					Radius:  radius,
-				},
-				Query:     query,
-				ViewportW: 1920,
-				ViewportH: 450,
-				Hl:        langCode,
-			}
-
-			opts := []gmaps.SearchJobOptions{
-				gmaps.WithSearchJobDepth(maxDepth),
-				gmaps.WithSearchJobEmail(email),
-			}
-
-			if exitMonitor != nil {
-				opts = append(opts, gmaps.WithSearchJobExitMonitor(exitMonitor))
-			}
-
-			searchJob := gmaps.NewSearchJob(&jparams, opts...)
-
-			if id != "" {
-				searchJob.ID = id
-			}
-
-			job = searchJob
+			location := gmaps.MapLocation{Lat: lat, Lon: lon, ZoomLvl: float64(zoom), Radius: radius}
+			job = newFastSearchJob(id, langCode, query, location, maxDepth, email, exitMonitor)
 		}
 
 		jobs = append(jobs, job)
@@ -177,7 +161,21 @@ func CreateSeedJobs(
 	return jobs, scanner.Err()
 }
 
-// CreateGridSeedJobs reads search queries from r and produces one GmapJob per
+func newFastSearchJob(id, langCode, query string, location gmaps.MapLocation,
+	depth int, email bool, monitor exiter.Exiter,
+) *gmaps.SearchJob {
+	params := gmaps.MapSearchParams{Location: location, Query: query, ViewportW: 1920, ViewportH: 450, Hl: langCode}
+
+	job := gmaps.NewSearchJob(&params, gmaps.WithSearchJobDepth(depth),
+		gmaps.WithSearchJobEmail(email), gmaps.WithSearchJobExitMonitor(monitor))
+	if id != "" {
+		job.ID = id
+	}
+
+	return job
+}
+
+// CreateGridSeedJobs reads search queries from r and produces one search job per
 // (query, grid-cell) pair. Each cell covers approximately cellSizeKm × cellSizeKm
 // on the ground. The zoom level controls how much of the map Google Maps renders
 // per cell (use 14-16 for most cases).
@@ -200,6 +198,23 @@ func CreateGridSeedJobs(
 
 	if zoom < 1 || zoom > 21 {
 		return nil, fmt.Errorf("invalid zoom level: %d", zoom)
+	}
+
+	var skipDuplicate func(context.Context, *gmaps.Entry) bool
+
+	if createCfg.fastGrid {
+		if maxDepth < 1 {
+			return nil, fmt.Errorf("fast mode depth must be at least 1")
+		}
+
+		if cellSizeKm <= 0 || math.IsNaN(cellSizeKm) || math.IsInf(cellSizeKm, 0) {
+			return nil, fmt.Errorf("invalid grid cell size: %f", cellSizeKm)
+		}
+
+		seen := gmaps.NewIdentitySet()
+		skipDuplicate = func(_ context.Context, entry *gmaps.Entry) bool {
+			return !seen.AddSearchResult(entry)
+		}
 	}
 
 	cells := grid.GenerateCells(bbox, cellSizeKm)
@@ -238,6 +253,22 @@ func CreateGridSeedJobs(
 			}
 
 			if createCfg.completedInputSkipper != nil && createCfg.completedInputSkipper(cellID) {
+				continue
+			}
+
+			if createCfg.fastGrid {
+				// A radius of one cell width covers the corners and overlaps neighboring cells.
+				location := gmaps.MapLocation{Lat: cell.Lat, Lon: cell.Lon, ZoomLvl: float64(zoom), Radius: cellSizeKm * 1000}
+				job := newFastSearchJob(cellID, langCode, queryText, location, maxDepth, email, exitMonitor)
+				job.SkipPlace = skipDuplicate
+
+				job.CompletionTracker = createCfg.completionTracker
+				if createCfg.gridStrict {
+					job.Bounds = &bbox
+				}
+
+				jobs = append(jobs, job)
+
 				continue
 			}
 

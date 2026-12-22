@@ -78,6 +78,11 @@ func (r *fileRunner) filterGridWriters() error {
 		return nil
 	}
 
+	// Fast searches already clip incoming batches. Only SQLite needs to check stored coordinates.
+	if r.cfg.FastMode {
+		return nil
+	}
+
 	for i, writer := range r.writers {
 		filter := &gridFilterWriter{next: writer, bounds: bounds}
 		if r.resumeProgress != nil {
