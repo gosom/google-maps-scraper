@@ -65,6 +65,8 @@ func (w *sqliteWriter) configureSeeds(seedJobs []scrapemate.IJob, stop context.C
 	for _, seed := range seedJobs {
 		switch job := seed.(type) {
 		case *gmaps.GmapJob:
+			job.ExitMonitor = monitor
+			job.WriterManagedCompletion = true
 			job.Deduper = deduper.New()
 			job.SkipPlace = skip
 		case *gmaps.SearchJob:
@@ -90,6 +92,19 @@ func (w *sqliteWriter) Run(ctx context.Context, in <-chan scrapemate.Result) err
 			// Stop fetching but drain pending sends so workers can exit.
 			if w.stop != nil {
 				w.stop()
+			}
+
+			continue
+		}
+
+		switch job := result.Job.(type) {
+		case *gmaps.PlaceJob:
+			if job.WriterManagedCompletion && job.ExitMonitor != nil {
+				job.ExitMonitor.IncrPlacesCompleted(1)
+			}
+		case *gmaps.EmailExtractJob:
+			if job.WriterManagedCompletion && job.ExitMonitor != nil {
+				job.ExitMonitor.IncrPlacesCompleted(1)
 			}
 		}
 	}

@@ -229,7 +229,7 @@ func (j *PlaceJob) BrowserActions(ctx context.Context, page scrapemate.BrowserPa
 	resp.StatusCode = pageResponse.StatusCode
 	resp.Headers = pageResponse.Headers
 
-	raw, err := j.extractJSON(page)
+	raw, err := j.extractJSON(ctx, page)
 	if err != nil {
 		resp.Error = err
 
@@ -269,6 +269,11 @@ func (j *PlaceJob) BrowserActions(ctx context.Context, page scrapemate.BrowserPa
 				resp.Meta["dom_reviews"] = domReviews
 			}
 		}
+
+		// An interrupted review lookup must leave the listing retryable.
+		if err := interruptedEnrichment(ctx); err != nil {
+			resp.Error = err
+		}
 	}
 
 	return resp
@@ -307,14 +312,18 @@ func (j *PlaceJob) getRaw(ctx context.Context, page scrapemate.BrowserPage) (any
 	}
 }
 
-func (j *PlaceJob) extractJSON(page scrapemate.BrowserPage) ([]byte, error) {
+func (j *PlaceJob) extractJSON(ctx context.Context, page scrapemate.BrowserPage) ([]byte, error) {
 	const maxRetries = 2
 
 	for attempt := range maxRetries {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		rawI, err := j.getRaw(ctx, page)
+		attemptCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		rawI, err := j.getRaw(attemptCtx, page)
 
 		cancel()
+
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 
 		if err != nil {
 			// On timeout, try reloading the page
