@@ -241,3 +241,48 @@ func TestFastSeedJobEmailExtraction(t *testing.T) {
 		}
 	}
 }
+
+func TestGridSeedJobsLazy(t *testing.T) {
+	t.Parallel()
+
+	box := grid.BoundingBox{MinLat: 40.706, MinLon: -74.052, MaxLat: 40.810, MaxLon: -73.919}
+	checked := 0
+	jobs, err := runner.GridSeedJobs("en", strings.NewReader("cafes"), 1, false, box, 4, 15, nil, nil, false,
+		runner.WithFastGrid(true), runner.WithSeedIDPrefix("input:"), runner.WithCompletedInputSkipper(func(string) bool {
+			checked++
+			return false
+		}))
+	require.NoError(t, err)
+	require.Zero(t, checked)
+
+	for job := range jobs {
+		require.IsType(t, &gmaps.SearchJob{}, job)
+		break
+	}
+
+	require.Equal(t, 1, checked)
+}
+
+func TestFastGridConflictingInputIDs(t *testing.T) {
+	t.Parallel()
+
+	const input = "cafes#!#id\nbars#!#id"
+
+	box := grid.BoundingBox{MinLat: 34, MinLon: 32, MaxLat: 35, MaxLon: 33}
+	_, err := runner.GridSeedJobs("en", strings.NewReader(input), 1, false, box, 1, 15, nil, nil, false,
+		runner.WithFastGrid(false), runner.WithSeedIDPrefix("input:"))
+	require.NoError(t, err)
+
+	_, err = runner.GridSeedJobs("en", strings.NewReader(input), 1, false, box, 1, 15, nil, nil, false,
+		runner.WithFastGrid(false), runner.WithSeedIDPrefix("input:"), runner.WithGridResumeValidation())
+	require.ErrorContains(t, err, "different searches share input ID")
+}
+
+func TestFastGridResumeRejectsAmbiguousCellIDs(t *testing.T) {
+	t.Parallel()
+
+	box := grid.BoundingBox{MinLat: 34, MinLon: 32, MaxLat: 34.0000004, MaxLon: 32.0000004}
+	_, err := runner.GridSeedJobs("en", strings.NewReader("cafes"), 1, false, box, 0.00002, 15, nil, nil, false,
+		runner.WithFastGrid(false), runner.WithSeedIDPrefix("input:"), runner.WithGridResumeValidation())
+	require.ErrorContains(t, err, "too close for distinct SQLite input IDs")
+}

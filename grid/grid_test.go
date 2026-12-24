@@ -8,6 +8,19 @@ import (
 	"github.com/gosom/google-maps-scraper/grid"
 )
 
+func TestGridCountOverflow(t *testing.T) {
+	t.Parallel()
+
+	bbox := grid.BoundingBox{MinLat: -45, MinLon: -90, MaxLat: 45, MaxLon: 90}
+	if count := grid.EstimateCellCount(bbox, 1e-6); count != 0 {
+		t.Fatalf("overflowing grid reported %d cells", count)
+	}
+
+	for range grid.Cells(bbox, 1e-6) {
+		t.Fatal("overflowing grid yielded a cell")
+	}
+}
+
 func TestParseBoundingBox(t *testing.T) {
 	t.Parallel()
 

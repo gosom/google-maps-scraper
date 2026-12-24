@@ -733,6 +733,8 @@ Fast mode also supports SQLite resume. Each query gets a checkpoint after the fi
   -fast-mode -geo 39.7392,-104.9903 -depth 5 -skip-existing
 ```
 
+Fast-mode grid searches with SQLite generate grid-cell searches in batches of up to 100. This limits memory used by pending jobs even for large grids. The `-c` flag controls concurrency within each batch.
+
 SQLite records completed queries and individual grid cells in `completed_searches` after their results are committed. Unfinished searches restart from the beginning. Add `-skip-existing` from the first run to avoid fetching places already stored in the database, including those from other queries.
 
 Changing the mode, query, input ID, search center, zoom, fast-mode radius, depth, language, strict grid bounds, or extraction options creates a separate checkpoint. Omit `-resume` to run all searches again.

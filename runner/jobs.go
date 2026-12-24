@@ -6,10 +6,12 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"io"
+	"iter"
 	"math"
 	"os"
 	"path/filepath"
 	"plugin"
+	"slices"
 	"strconv"
 	"strings"
 	"uuid"
@@ -23,6 +25,7 @@ import (
 
 type seedJobConfig struct {
 	fastGrid, gridStrict  bool
+	checkGridInputIDs     bool
 	completedInputSkipper func(string) bool
 	completionTracker     gmaps.CompletionTracker
 	seedIDPrefix          string
@@ -36,6 +39,13 @@ func WithFastGrid(strict bool) SeedJobOption {
 	return func(cfg *seedJobConfig) {
 		cfg.fastGrid = true
 		cfg.gridStrict = strict
+	}
+}
+
+// WithGridResumeValidation checks that grid jobs can use distinct checkpoint IDs.
+func WithGridResumeValidation() SeedJobOption {
+	return func(cfg *seedJobConfig) {
+		cfg.checkGridInputIDs = true
 	}
 }
 
@@ -194,6 +204,28 @@ func CreateGridSeedJobs(
 	extraReviews bool,
 	opts ...SeedJobOption,
 ) ([]scrapemate.IJob, error) {
+	jobs, err := GridSeedJobs(langCode, r, maxDepth, email, bbox, cellSizeKm, zoom, dedup, exitMonitor, extraReviews, opts...)
+	if err != nil {
+		return nil, err
+	}
+
+	return slices.Collect(jobs), nil
+}
+
+// GridSeedJobs validates the input upfront and yields jobs in query and cell order.
+func GridSeedJobs(
+	langCode string,
+	r io.Reader,
+	maxDepth int,
+	email bool,
+	bbox grid.BoundingBox,
+	cellSizeKm float64,
+	zoom int,
+	dedup deduper.Deduper,
+	exitMonitor exiter.Exiter,
+	extraReviews bool,
+	opts ...SeedJobOption,
+) (iter.Seq[scrapemate.IJob], error) {
 	createCfg := newSeedJobConfig(opts...)
 
 	if zoom < 1 || zoom > 21 {
@@ -217,12 +249,15 @@ func CreateGridSeedJobs(
 		}
 	}
 
-	cells := grid.GenerateCells(bbox, cellSizeKm)
-	if len(cells) == 0 {
+	if grid.EstimateCellCount(bbox, cellSizeKm) == 0 {
 		return nil, fmt.Errorf("grid produced 0 cells — check bounding box and cell size")
 	}
 
-	queries, err := readQueries(r)
+	if createCfg.checkGridInputIDs && !grid.HasUniqueCoordinateIDs(bbox, cellSizeKm) {
+		return nil, fmt.Errorf("grid cells are too close for distinct SQLite input IDs, increase -grid-cell")
+	}
+
+	queries, err := readQueries(r, createCfg.checkGridInputIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -233,61 +268,51 @@ func CreateGridSeedJobs(
 
 	gmapOpts := createCfg.gmapOptions(dedup, exitMonitor, extraReviews)
 
-	var jobs []scrapemate.IJob
-
-	for _, q := range queries {
-		queryText := q.text
-		queryID := q.id
-
-		for _, cell := range cells {
-			// Each cell gets a unique ID derived from the query ID (or a new UUID).
-			cellID := uuid.NewV4().String()
-
-			switch {
-			case createCfg.seedIDPrefix != "" && queryID != "":
-				cellID = createCfg.deterministicSeedID(queryID, cell.GeoCoordinates())
-			case createCfg.seedIDPrefix != "":
-				cellID = createCfg.deterministicSeedID(queryText, cell.GeoCoordinates())
-			case queryID != "":
-				cellID = fmt.Sprintf("%s-%s", queryID, cellID)
-			}
-
-			if createCfg.completedInputSkipper != nil && createCfg.completedInputSkipper(cellID) {
-				continue
-			}
-
-			if createCfg.fastGrid {
-				// A radius of one cell width covers the corners and overlaps neighboring cells.
-				location := gmaps.MapLocation{Lat: cell.Lat, Lon: cell.Lon, ZoomLvl: float64(zoom), Radius: cellSizeKm * 1000}
-				job := newFastSearchJob(cellID, langCode, queryText, location, maxDepth, email, exitMonitor)
-				job.SkipPlace = skipDuplicate
-
-				job.CompletionTracker = createCfg.completionTracker
-				if createCfg.gridStrict {
-					job.Bounds = &bbox
+	return func(yield func(scrapemate.IJob) bool) {
+		for _, q := range queries {
+			for cell := range grid.Cells(bbox, cellSizeKm) {
+				cellID := createCfg.cellID(q, cell)
+				if createCfg.completedInputSkipper != nil && createCfg.completedInputSkipper(cellID) {
+					continue
 				}
 
-				jobs = append(jobs, job)
+				var job scrapemate.IJob
 
-				continue
+				if createCfg.fastGrid {
+					// One cell width covers corners and overlaps neighbors.
+					location := gmaps.MapLocation{Lat: cell.Lat, Lon: cell.Lon, ZoomLvl: float64(zoom), Radius: cellSizeKm * 1000}
+					search := newFastSearchJob(cellID, langCode, q.text, location, maxDepth, email, exitMonitor)
+					search.SkipPlace = skipDuplicate
+
+					search.CompletionTracker = createCfg.completionTracker
+					if createCfg.gridStrict {
+						search.Bounds = &bbox
+					}
+
+					job = search
+				} else {
+					job = gmaps.NewGmapJob(cellID, langCode, q.text, maxDepth, email, cell.GeoCoordinates(), zoom, gmapOpts...)
+				}
+
+				if !yield(job) {
+					return
+				}
 			}
-
-			job := gmaps.NewGmapJob(
-				cellID,
-				langCode,
-				queryText,
-				maxDepth,
-				email,
-				cell.GeoCoordinates(),
-				zoom,
-				gmapOpts...,
-			)
-
-			jobs = append(jobs, job)
 		}
+	}, nil
+}
+
+func (cfg seedJobConfig) cellID(q query, cell grid.Cell) string {
+	if cfg.seedIDPrefix != "" {
+		return cfg.deterministicSeedID(q.inputKey(), cell.GeoCoordinates())
 	}
 
-	return jobs, nil
+	id := uuid.NewV4().String()
+	if q.id != "" {
+		return q.id + "-" + id
+	}
+
+	return id
 }
 
 func (cfg seedJobConfig) gmapOptions(dedup deduper.Deduper, monitor exiter.Exiter, extraReviews bool) []gmaps.GmapJobOptions {
@@ -328,9 +353,19 @@ type query struct {
 	id   string
 }
 
+func (q query) inputKey() string {
+	if q.id != "" {
+		return q.id
+	}
+
+	return q.text
+}
+
 // readQueries reads all non-empty lines from r and parses optional custom IDs
 // using the "#!#" delimiter (same format as CreateSeedJobs).
-func readQueries(r io.Reader) ([]query, error) {
+func readQueries(r io.Reader, checkIDs bool) ([]query, error) {
+	ids := make(map[string]string)
+
 	var queries []query
 
 	scanner := bufio.NewScanner(r)
@@ -343,6 +378,16 @@ func readQueries(r io.Reader) ([]query, error) {
 
 		if !ok {
 			continue
+		}
+
+		// Conflicting labels may land in separate batches and escape per-batch validation.
+		if checkIDs {
+			key := q.inputKey()
+			if previous, exists := ids[key]; exists && previous != q.text {
+				return nil, fmt.Errorf("different searches share input ID %q", key)
+			}
+
+			ids[key] = q.text
 		}
 
 		queries = append(queries, q)

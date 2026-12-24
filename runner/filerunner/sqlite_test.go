@@ -243,7 +243,7 @@ func TestSQLiteSkipExisting(t *testing.T) {
 
 	detailed := gmaps.NewGmapJob("detailed", "en", "dentists", 1, true, "", 15)
 	fast := gmaps.NewSearchJob(&gmaps.MapSearchParams{Query: "dentists"})
-	w.configureSeeds([]scrapemate.IJob{detailed, fast}, stop)
+	w.configureSeeds([]scrapemate.IJob{detailed, fast}, stop, nil)
 
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(`<div role="feed">
 		<div jsaction=""><a href="https://www.google.com/maps/place/NewName/data=!1s0x1:0x2!19sclinic?g_ep=x"></a></div>

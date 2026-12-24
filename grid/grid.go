@@ -6,6 +6,7 @@ package grid
 
 import (
 	"fmt"
+	"iter"
 	"math"
 	"strconv"
 	"strings"
@@ -13,6 +14,7 @@ import (
 
 const kmPerDegreeLat = 111.32
 const minCosLatitude = 1e-6
+const coordinateResolution = 1e-6 // GeoCoordinates prints six decimal places.
 
 // BoundingBox represents a geographic rectangle defined by two corners.
 type BoundingBox struct {
@@ -108,35 +110,59 @@ func (c Cell) GeoCoordinates() string {
 //
 // Example: a 20×20 km area with cellSizeKm=1 produces ~400 cells.
 func GenerateCells(bbox BoundingBox, cellSizeKm float64) []Cell {
-	latCells, lonCells := cellCounts(bbox, cellSizeKm)
-	if latCells == 0 || lonCells == 0 {
+	count := EstimateCellCount(bbox, cellSizeKm)
+	if count == 0 {
 		return nil
 	}
 
-	latStep := (bbox.MaxLat - bbox.MinLat) / float64(latCells)
-	lonStep := (bbox.MaxLon - bbox.MinLon) / float64(lonCells)
-
-	cells := make([]Cell, 0, latCells*lonCells)
-
-	// Each centre is half a step from its cell's lower edge.
-	for i := range latCells {
-		lat := bbox.MinLat + (float64(i)+0.5)*latStep
-
-		for j := range lonCells {
-			lon := bbox.MinLon + (float64(j)+0.5)*lonStep
-			cells = append(cells, Cell{Lat: lat, Lon: lon})
-		}
+	cells := make([]Cell, 0, count)
+	for cell := range Cells(bbox, cellSizeKm) {
+		cells = append(cells, cell)
 	}
 
 	return cells
 }
 
+// Cells yields the same centers as GenerateCells, one row at a time from south to north.
+func Cells(bbox BoundingBox, cellSizeKm float64) iter.Seq[Cell] {
+	return func(yield func(Cell) bool) {
+		latCells, lonCells := cellCounts(bbox, cellSizeKm)
+		if latCells == 0 || lonCells == 0 {
+			return
+		}
+
+		latStep := (bbox.MaxLat - bbox.MinLat) / float64(latCells)
+		lonStep := (bbox.MaxLon - bbox.MinLon) / float64(lonCells)
+
+		// Each centre is half a step from its cell's lower edge.
+		for i := range latCells {
+			lat := bbox.MinLat + (float64(i)+0.5)*latStep
+
+			for j := range lonCells {
+				lon := bbox.MinLon + (float64(j)+0.5)*lonStep
+				if !yield(Cell{Lat: lat, Lon: lon}) {
+					return
+				}
+			}
+		}
+	}
+}
+
 // EstimateCellCount returns how many cells GenerateCells would produce
-// without allocating them. Useful for logging or validation.
+// without allocating them. It returns zero if the count cannot fit in an int.
 func EstimateCellCount(bbox BoundingBox, cellSizeKm float64) int {
 	latCells, lonCells := cellCounts(bbox, cellSizeKm)
 
 	return latCells * lonCells
+}
+
+// HasUniqueCoordinateIDs reports whether cell spacing preserves distinct
+// centers when GeoCoordinates rounds them to six decimal places.
+func HasUniqueCoordinateIDs(bbox BoundingBox, cellSizeKm float64) bool {
+	rows, cols := cellCounts(bbox, cellSizeKm)
+
+	return (rows <= 1 || (bbox.MaxLat-bbox.MinLat)/float64(rows) > coordinateResolution) &&
+		(cols <= 1 || (bbox.MaxLon-bbox.MinLon)/float64(cols) > coordinateResolution)
 }
 
 // cellCounts returns how many cells of at most cellSizeKm fit along each side
@@ -147,15 +173,17 @@ func cellCounts(bbox BoundingBox, cellSizeKm float64) (latCells, lonCells int) {
 	latStep := cellSizeKm / kmPerDegreeLat
 	lonStep := calculateLonStep(bbox, cellSizeKm)
 
-	latCells = int(math.Ceil((bbox.MaxLat - bbox.MinLat) / latStep))
-	lonCells = int(math.Ceil((bbox.MaxLon - bbox.MinLon) / lonStep))
+	rows := math.Ceil((bbox.MaxLat - bbox.MinLat) / latStep)
+	cols := math.Ceil((bbox.MaxLon - bbox.MinLon) / lonStep)
 
-	if latCells < 0 {
-		latCells = 0
+	const intLimit = -float64(math.MinInt)
+	if !(rows > 0 && rows < intLimit && cols > 0 && cols < intLimit) {
+		return 0, 0
 	}
 
-	if lonCells < 0 {
-		lonCells = 0
+	latCells, lonCells = int(rows), int(cols)
+	if lonCells > math.MaxInt/latCells {
+		return 0, 0
 	}
 
 	return latCells, lonCells

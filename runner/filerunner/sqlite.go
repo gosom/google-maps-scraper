@@ -13,6 +13,7 @@ import (
 	_ "modernc.org/sqlite" // Register the SQLite driver.
 
 	"github.com/gosom/google-maps-scraper/deduper"
+	"github.com/gosom/google-maps-scraper/exiter"
 	"github.com/gosom/google-maps-scraper/gmaps"
 	"github.com/gosom/google-maps-scraper/grid"
 )
@@ -46,7 +47,7 @@ func newSQLiteWriter(path string) (*sqliteWriter, error) {
 	return &sqliteWriter{db: db}, nil
 }
 
-func (w *sqliteWriter) configureSeeds(seedJobs []scrapemate.IJob, stop context.CancelCauseFunc) {
+func (w *sqliteWriter) configureSeeds(seedJobs []scrapemate.IJob, stop context.CancelCauseFunc, monitor exiter.Exiter) {
 	var skip func(context.Context, *gmaps.Entry) bool
 	if w.skipExisting {
 		skip = func(ctx context.Context, entry *gmaps.Entry) bool {
@@ -67,6 +68,7 @@ func (w *sqliteWriter) configureSeeds(seedJobs []scrapemate.IJob, stop context.C
 			job.Deduper = deduper.New()
 			job.SkipPlace = skip
 		case *gmaps.SearchJob:
+			job.ExitMonitor = monitor
 			// Replace grid deduplication so SQLite can link every matching cell to the place.
 			job.SkipPlace = skip
 		}
