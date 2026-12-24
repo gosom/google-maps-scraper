@@ -6,9 +6,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"iter"
 	"os"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/gosom/scrapemate"
+	"github.com/gosom/scrapemate/adapters/writers/csvwriter"
+	"github.com/gosom/scrapemate/adapters/writers/jsonwriter"
+	"github.com/gosom/scrapemate/scrapemateapp"
 
 	"github.com/gosom/google-maps-scraper/deduper"
 	"github.com/gosom/google-maps-scraper/exiter"
@@ -17,22 +24,22 @@ import (
 	"github.com/gosom/google-maps-scraper/leadsdb"
 	"github.com/gosom/google-maps-scraper/runner"
 	"github.com/gosom/google-maps-scraper/runner/resume"
+	"github.com/gosom/google-maps-scraper/scraper"
 	"github.com/gosom/google-maps-scraper/tlmt"
-	"github.com/gosom/scrapemate"
-	"github.com/gosom/scrapemate/adapters/writers/csvwriter"
-	"github.com/gosom/scrapemate/adapters/writers/jsonwriter"
-	"github.com/gosom/scrapemate/scrapemateapp"
 )
 
-const stdoutPath = "stdout"
+const (
+	stdoutPath    = "stdout"
+	gridBatchSize = 100
+)
 
 type fileRunner struct {
-	cfg     *runner.Config
-	input   io.Reader
-	writers []scrapemate.ResultWriter
-	app     *scrapemateapp.ScrapemateApp
-	outfile *os.File
-	sqlite  *sqliteWriter
+	cfg       *runner.Config
+	input     io.Reader
+	writers   []scrapemate.ResultWriter
+	appConfig *scrapemateapp.Config
+	outfile   *os.File
+	sqlite    *sqliteWriter
 
 	resumeIDs      *resume.IdentitySet
 	resumeDedup    *resume.IdentitySet
@@ -132,7 +139,7 @@ func newRunner(cfg *runner.Config, writer scrapemate.ResultWriter) (_ runner.Run
 		}
 	}
 
-	if err := ans.setApp(); err != nil {
+	if err := ans.setAppConfig(); err != nil {
 		return nil, err
 	}
 
@@ -140,14 +147,14 @@ func newRunner(cfg *runner.Config, writer scrapemate.ResultWriter) (_ runner.Run
 }
 
 func (r *fileRunner) Run(ctx context.Context) (err error) {
-	var seedJobs []scrapemate.IJob
+	var jobCount int
 
 	t0 := time.Now().UTC()
 
 	defer func() {
 		elapsed := time.Now().UTC().Sub(t0)
 		params := map[string]any{
-			"job_count": len(seedJobs),
+			"job_count": jobCount,
 			"duration":  elapsed.String(),
 		}
 
@@ -169,9 +176,15 @@ func (r *fileRunner) Run(ctx context.Context) (err error) {
 	exitMonitor := exiter.New()
 	seedOpts := r.seedJobOptions()
 
+	var seedJobs []scrapemate.IJob
+
 	if r.cfg.GridBBox != "" {
 		if r.cfg.FastMode {
 			seedOpts = append(seedOpts, runner.WithFastGrid(r.cfg.GridStrict))
+		}
+
+		if r.usesGridBatches() && r.cfg.Resume {
+			seedOpts = append(seedOpts, runner.WithGridResumeValidation())
 		}
 
 		bbox, bboxErr := grid.ParseBoundingBox(r.cfg.GridBBox)
@@ -182,7 +195,7 @@ func (r *fileRunner) Run(ctx context.Context) (err error) {
 		cellCount := grid.EstimateCellCount(bbox, r.cfg.GridCellKm)
 		fmt.Fprintf(os.Stderr, "grid scraping: ~%d cells (%.2f km each)\n", cellCount, r.cfg.GridCellKm)
 
-		seedJobs, err = runner.CreateGridSeedJobs(
+		jobs, gridErr := runner.GridSeedJobs(
 			r.cfg.LangCode,
 			r.input,
 			r.cfg.MaxDepth,
@@ -195,6 +208,17 @@ func (r *fileRunner) Run(ctx context.Context) (err error) {
 			r.cfg.ExtraReviews,
 			seedOpts...,
 		)
+		if gridErr != nil {
+			return gridErr
+		}
+
+		if r.usesGridBatches() {
+			jobCount, err = r.runGridBatches(ctx, jobs)
+
+			return err
+		}
+
+		seedJobs = slices.Collect(jobs)
 	} else {
 		seedJobs, err = runner.CreateSeedJobs(
 			r.cfg.FastMode,
@@ -216,7 +240,57 @@ func (r *fileRunner) Run(ctx context.Context) (err error) {
 		return err
 	}
 
-	ctx, stop := context.WithCancelCause(ctx)
+	jobCount = len(seedJobs)
+
+	return r.runSeeds(ctx, seedJobs, exitMonitor)
+}
+
+func (r *fileRunner) usesGridBatches() bool {
+	return r.cfg.GridBBox != "" && r.cfg.FastMode && r.sqlite != nil
+}
+
+func (r *fileRunner) runGridBatches(ctx context.Context, jobs iter.Seq[scrapemate.IJob]) (int, error) {
+	batch := make([]scrapemate.IJob, 0, gridBatchSize)
+	jobCount := 0
+
+	for job := range jobs {
+		if err := ctx.Err(); err != nil {
+			return jobCount, err
+		}
+
+		batch = append(batch, job)
+		if len(batch) < gridBatchSize {
+			continue
+		}
+
+		jobCount += len(batch)
+		if err := r.runSeeds(ctx, batch, exiter.New()); err != nil {
+			return jobCount, err
+		}
+
+		clear(batch)
+		batch = batch[:0]
+	}
+
+	if err := ctx.Err(); err != nil {
+		return jobCount, err
+	}
+
+	if len(batch) > 0 {
+		jobCount += len(batch)
+
+		return jobCount, r.runSeeds(ctx, batch, exiter.New())
+	}
+
+	return jobCount, nil
+}
+
+var errSeedsCompleted = errors.New("seed jobs completed")
+
+func (r *fileRunner) runSeeds(parent context.Context, seedJobs []scrapemate.IJob, exitMonitor exiter.Exiter) error {
+	ctx, stop := context.WithCancelCause(parent)
+
+	var err error
 
 	cancel := func() { stop(nil) }
 	defer cancel()
@@ -240,20 +314,35 @@ func (r *fileRunner) Run(ctx context.Context) (err error) {
 
 	if r.sqlite != nil {
 		r.sqlite.stop = cancel
-		r.sqlite.configureSeeds(seedJobs, stop)
+		r.sqlite.configureSeeds(seedJobs, stop, exitMonitor)
 	}
 
-	exitMonitor.SetCancelFunc(cancel)
+	exitMonitor.SetCancelFunc(func() { stop(errSeedsCompleted) })
 
 	go exitMonitor.Run(ctx)
 
-	err = r.app.Start(gmaps.WithEmailProxies(ctx, r.cfg.Proxies), seedJobs...)
+	err = r.startSeeds(gmaps.WithEmailProxies(ctx, r.cfg.Proxies), seedJobs)
 	if r.sqlite != nil && r.sqlite.err != nil {
 		return r.sqlite.err
 	}
 
-	if cause := context.Cause(ctx); r.sqlite != nil && cause != nil && !errors.Is(cause, context.Canceled) {
+	cause := context.Cause(ctx)
+	if r.sqlite != nil && cause != nil && !errors.Is(cause, context.Canceled) && !errors.Is(cause, errSeedsCompleted) {
 		return cause
+	}
+
+	if err := parent.Err(); err != nil {
+		return err
+	}
+
+	// Scrapemate reports inactivity as a nil error. A completed batch exits
+	// with errSeedsCompleted and can advance to the next batch.
+	if err == nil && r.usesGridBatches() {
+		return scrapemate.ErrInactivityTimeout
+	}
+
+	if errors.Is(cause, errSeedsCompleted) && (errors.Is(err, errSeedsCompleted) || errors.Is(err, context.Canceled)) {
+		err = nil
 	}
 
 	if err == nil && r.sqlite != nil && r.sqlite.checkpoints != nil {
@@ -265,11 +354,26 @@ func (r *fileRunner) Run(ctx context.Context) (err error) {
 	return err
 }
 
+func (r *fileRunner) startSeeds(ctx context.Context, seedJobs []scrapemate.IJob) error {
+	cfg := *r.appConfig
+
+	if r.usesGridBatches() {
+		provider := scraper.NewProvider(gridBatchSize)
+		defer provider.Close()
+
+		cfg.Provider = provider
+	}
+
+	app, err := scrapemateapp.NewScrapeMateApp(&cfg)
+	if err != nil {
+		return err
+	}
+
+	return app.Start(ctx, seedJobs...)
+}
+
 func (r *fileRunner) Close(context.Context) error {
 	var err error
-	if r.app != nil {
-		err = r.app.Close()
-	}
 
 	if f, ok := r.input.(*os.File); ok && f != os.Stdin {
 		err = errors.Join(err, f.Close())
@@ -499,7 +603,7 @@ func (r *fileRunner) shouldWriteCSVHeader() (bool, error) {
 	return info.Size() == 0, nil
 }
 
-func (r *fileRunner) setApp() error {
+func (r *fileRunner) setAppConfig() error {
 	opts := []func(*scrapemateapp.Config) error{
 		// scrapemateapp.WithCache("leveldb", "cache"),
 		scrapemateapp.WithConcurrency(r.cfg.Concurrency),
@@ -542,10 +646,7 @@ func (r *fileRunner) setApp() error {
 		return err
 	}
 
-	r.app, err = scrapemateapp.NewScrapeMateApp(matecfg)
-	if err != nil {
-		return err
-	}
+	r.appConfig = matecfg
 
 	return nil
 }
