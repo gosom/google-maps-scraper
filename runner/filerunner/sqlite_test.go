@@ -15,9 +15,96 @@ import (
 	"github.com/gosom/scrapemate"
 	"github.com/stretchr/testify/require"
 
+	"github.com/gosom/google-maps-scraper/exiter"
 	"github.com/gosom/google-maps-scraper/gmaps"
 	"github.com/gosom/google-maps-scraper/runner"
 )
+
+type sqliteCompletionMonitor struct {
+	exiter.Exiter
+	onCompleted func()
+}
+
+func (m sqliteCompletionMonitor) IncrPlacesCompleted(int) {
+	m.onCompleted()
+}
+
+func TestSQLiteDetailedCompletionFollowsEnrichedWrite(t *testing.T) {
+	t.Parallel()
+
+	ctx, stop := context.WithCancelCause(t.Context())
+	defer stop(nil)
+
+	w, err := newSQLiteWriter(filepath.Join(t.TempDir(), "results.db"))
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, w.db.Close()) })
+
+	seed := gmaps.NewGmapJob("cell", "en", "cafes", 1, true, "35,33", 15)
+	seeds, err := w.pendingSeeds(ctx, []scrapemate.IJob{seed}, stop)
+	require.NoError(t, err)
+
+	completed := 0
+	monitor := sqliteCompletionMonitor{
+		Exiter: exiter.New(),
+		onCompleted: func() {
+			var places, checkpoints int
+
+			var email string
+
+			require.NoError(t, w.db.QueryRow("SELECT count(*) FROM places").Scan(&places))
+			require.NoError(t, w.db.QueryRow("SELECT count(*) FROM completed_searches").Scan(&checkpoints))
+			require.Equal(t, 1, places)
+			require.Equal(t, 1, checkpoints)
+			require.NoError(t, w.db.QueryRow("SELECT json_extract(data, '$.emails[0]') FROM places").Scan(&email))
+			require.Equal(t, "cafe@example.com", email)
+
+			completed++
+		},
+	}
+	w.configureSeeds(seeds, stop, monitor)
+
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(
+		`<div role="feed"><div jsaction=""><a href="https://www.google.com/maps/place/Cafe">Cafe</a></div></div>`))
+	require.NoError(t, err)
+	_, children, err := seed.Process(ctx, &scrapemate.Response{Document: doc})
+	require.NoError(t, err)
+	require.Len(t, children, 1)
+
+	placeData := make([]any, 79)
+	placeData[7] = []any{"https://example.com"}
+	placeData[11] = "Cafe"
+	placeData[78] = "test-cafe"
+	payload, err := json.Marshal([]any{nil, nil, nil, nil, nil, nil, placeData})
+	require.NoError(t, err)
+
+	_, enrichment, err := children[0].Process(ctx, &scrapemate.Response{Meta: map[string]any{"json": payload}})
+	require.NoError(t, err)
+	require.Len(t, enrichment, 1)
+	require.False(t, children[0].UseInResults())
+
+	interrupted, cancel := context.WithCancel(gmaps.WithRetryInterruptedEnrichment(ctx))
+	cancel()
+
+	partial, next, err := enrichment[0].Process(interrupted, &scrapemate.Response{Error: interrupted.Err()})
+	require.ErrorIs(t, err, context.Canceled)
+	require.Nil(t, partial)
+	require.Empty(t, next)
+	require.Contains(t, w.checkpoints.pending, seed.ID)
+	require.Zero(t, completed)
+
+	result, _, err := enrichment[0].Process(ctx, &scrapemate.Response{
+		URL: "https://example.com", Body: []byte(`<a href="mailto:cafe@example.com">Contact</a>`),
+	})
+	require.NoError(t, err)
+	require.Zero(t, completed)
+
+	in := make(chan scrapemate.Result, 1)
+	in <- scrapemate.Result{Job: enrichment[0], Data: result}
+
+	close(in)
+	require.NoError(t, w.Run(ctx, in))
+	require.Equal(t, 1, completed)
+}
 
 func sqliteResults(t *testing.T, path string, fast bool, data any) {
 	t.Helper()

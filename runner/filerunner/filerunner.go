@@ -246,7 +246,7 @@ func (r *fileRunner) Run(ctx context.Context) (err error) {
 }
 
 func (r *fileRunner) usesGridBatches() bool {
-	return r.cfg.GridBBox != "" && r.cfg.FastMode && r.sqlite != nil
+	return r.cfg.GridBBox != "" && r.sqlite != nil
 }
 
 func (r *fileRunner) runGridBatches(ctx context.Context, jobs iter.Seq[scrapemate.IJob]) (int, error) {
@@ -357,7 +357,23 @@ func (r *fileRunner) runSeeds(parent context.Context, seedJobs []scrapemate.IJob
 func (r *fileRunner) startSeeds(ctx context.Context, seedJobs []scrapemate.IJob) error {
 	cfg := *r.appConfig
 
-	if r.usesGridBatches() {
+	switch {
+	case r.usesGridBatches() && !r.cfg.FastMode:
+		if r.cfg.Resume {
+			ctx = gmaps.WithRetryInterruptedEnrichment(ctx)
+		}
+
+		providerCtx, cancel := context.WithCancel(ctx)
+		provider := newDetailedGridProvider(providerCtx, seedJobs)
+
+		defer func() {
+			cancel()
+			<-provider.done
+		}()
+
+		cfg.Provider = provider
+		seedJobs = nil // The provider already has the seeds.
+	case r.usesGridBatches():
 		provider := scraper.NewProvider(gridBatchSize)
 		defer provider.Close()
 

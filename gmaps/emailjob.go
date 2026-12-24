@@ -91,6 +91,10 @@ func (j *EmailExtractJob) Process(ctx context.Context, resp *scrapemate.Response
 		j.extractEmails(resp)
 	}
 
+	if err := interruptedEnrichment(ctx); err != nil {
+		return nil, nil, err
+	}
+
 	if len(j.Entry.Emails) == 0 && len(j.ContactPages) > 0 && ctx.Err() == nil {
 		next := NewEmailJob(j.ID, j.Entry,
 			WithEmailJobExitMonitor(j.ExitMonitor))
