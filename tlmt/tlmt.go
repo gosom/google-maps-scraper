@@ -5,8 +5,10 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"io"
+	"maps"
 	"math/rand/v2"
 	"net/http"
+	"os"
 	"runtime"
 	"strings"
 	"sync"
@@ -21,24 +23,36 @@ var (
 	identifier machineIdentifier
 )
 
+// Disabled reports whether the user has opted out of telemetry.
+func Disabled() bool {
+	return os.Getenv("DISABLE_TELEMETRY") == "1"
+}
+
 type Event struct {
 	AnonymousID string
 	Name        string
 	Properties  map[string]any
 }
 
+// NewEvent builds a telemetry event. When telemetry is disabled it does not
+// generate a machine identifier, collect host metadata, or look up the public IP.
+// The returned Properties map is always freshly allocated.
 func NewEvent(name string, props map[string]any) Event {
-	ev := Event{
-		AnonymousID: generateMachineID().id,
+	var mid machineIdentifier
+
+	if !Disabled() {
+		mid = generateMachineID()
+	}
+
+	properties := make(map[string]any, len(mid.meta)+len(props))
+	maps.Copy(properties, mid.meta)
+	maps.Copy(properties, props)
+
+	return Event{
+		AnonymousID: mid.id,
 		Name:        name,
-		Properties:  generateMachineID().meta,
+		Properties:  properties,
 	}
-
-	for k, v := range props {
-		ev.Properties[k] = v
-	}
-
-	return ev
 }
 
 type Telemetry interface {
