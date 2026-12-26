@@ -265,11 +265,7 @@ var (
 
 func Telemetry() tlmt.Telemetry {
 	telemetryOnce.Do(func() {
-		disableTel := func() bool {
-			return os.Getenv("DISABLE_TELEMETRY") == "1"
-		}()
-
-		if disableTel {
+		if tlmt.Disabled() {
 			telemetry = gonoop.New()
 
 			return
