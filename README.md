@@ -991,10 +991,15 @@ For larger jobs, increase `-c` gradually and monitor CPU, memory, and failures. 
 <details>
 <summary><strong>Telemetry and opt-out</strong></summary>
 
-Anonymous usage statistics are collected for improvement purposes. Opt out:
+Usage telemetry is enabled by default. The scraper looks up your public IP address and hashes it with Go runtime details to create an identifier. Events include OS and platform information, job counts, duration and any error text.
+
+To opt out, set this variable before starting the scraper.
+
 ```bash
 export DISABLE_TELEMETRY=1
 ```
+
+This skips telemetry events, the public IP lookup and collection of host information for telemetry.
 
 </details>
 
