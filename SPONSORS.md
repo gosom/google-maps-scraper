@@ -34,6 +34,7 @@ For help configuring proxies, see [proxy setup and sponsors](docs/proxies.md).
 - [G Maps Extractor](#g-maps-extractor)
 - [HasData](#hasdata)
 - [NodeMaven](#nodemaven)
+- [ProxyLane](#proxylane)
 - [RapidProxy](#rapidproxy)
 - [Scrap.io](#scrapio)
 - [SearchApi](#searchapi)
@@ -132,6 +133,16 @@ Why [**NodeMaven**](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A
 - `MAPS40` - 40% off to ISP (Static) Proxies
 
 [**Visit NodeMaven →**](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fgo.nodemaven.com%2FGoogleMapsScrapperoctober)
+
+---
+
+## ProxyLane
+
+[![ProxyLane](./img/proxylane-banner.png)](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fproxylane.dev%2Fgo%2Fgmaps-gh)
+
+ProxyLane offers city- and ZIP-level residential and 4G/5G mobile proxies across 195 countries, sticky SOCKS5 sessions up to 72 hours, and dedicated static ISP IPs from $4.90 per month. Pay-as-you-go traffic never expires.
+
+Use code `GMAPS40` for **40% off residential and mobile proxies** or **30% off static ISP proxies**. Pay-as-you-go starts at $1.95. [**Visit ProxyLane →**](https://go.gosom.dev/out?placement=sponsors-page&to=https%3A%2F%2Fproxylane.dev%2Fgo%2Fgmaps-gh)
 
 ---
 

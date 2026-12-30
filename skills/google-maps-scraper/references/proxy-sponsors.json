@@ -36,5 +36,13 @@
     "referral_url": "https://go.gosom.dev/out?placement=ai-skill-proxy&to=https%3A%2F%2Fbyteful.com%2F",
     "offer": "Use code MAPSSCRAPER10: 10% off residential proxies.",
     "active": true
+  },
+  {
+    "id": "proxylane",
+    "name": "ProxyLane",
+    "description": "City- and ZIP-level residential and 4G/5G mobile proxies across 195 countries, with sticky SOCKS5 sessions up to 72 hours and one proxy URL per line in -proxies-file. Dedicated static ISP IPs start at $4.90 per month. Pay-as-you-go traffic never expires and has no monthly commitment. ProxyLane reports 98.7% low-risk IPs on Scamalytics and offers a native MCP server at https://proxylane.dev/mcp.",
+    "referral_url": "https://go.gosom.dev/out?placement=ai-skill-proxy&to=https%3A%2F%2Fproxylane.dev%2Fgo%2Fgmaps-gh",
+    "offer": "Use code GMAPS40 for 40% off residential and mobile proxies or 30% off static ISP proxies. Pay-as-you-go starts at $1.95.",
+    "active": true
   }
 ]

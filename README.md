@@ -325,19 +325,25 @@ These sponsors help support development and maintenance of Google Maps Scraper.
       </a>
     </td>
     <td align="center" valign="middle" width="33%">
+      <a href="https://go.gosom.dev/out?placement=readme-sponsor-grid&amp;to=https%3A%2F%2Fproxylane.dev%2Fgo%2Fgmaps-gh">
+        <img src="./img/proxylane-logo.png" alt="ProxyLane" width="250" height="100"><br>
+        <strong>ProxyLane</strong>
+      </a>
+    </td>
+    <td align="center" valign="middle" width="33%">
       <a href="https://go.gosom.dev/out?placement=readme-sponsor-grid&amp;to=https%3A%2F%2Fwww.rapidproxy.io%2F%3Fref%3Dgosom">
         <img src="./img/sponsors/rapidproxy.svg" alt="RapidProxy" width="250" height="100"><br>
         <strong>RapidProxy</strong>
       </a>
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="middle" width="33%">
       <a href="https://go.gosom.dev/out?placement=readme-sponsor-grid&amp;to=https%3A%2F%2Fscrap.io%3Futm_medium%3Dads%26utm_source%3Dgithub_gosom_gmap_scraper">
         <img src="./img/sponsors/scrap-io.svg" alt="Scrap.io" width="250" height="100"><br>
         <strong>Scrap.io</strong>
       </a>
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="middle" width="33%">
       <a href="https://go.gosom.dev/out?placement=readme-sponsor-grid&amp;to=https%3A%2F%2Fwww.searchapi.io%2Fgoogle-maps%3Fvia%3Dgosom%26utm_source%3Dgithub%26utm_medium%3Dsponsorship%26utm_campaign%3Dgosom">
         <img src="./img/sponsors/searchapi.svg" alt="SearchApi" width="250" height="100"><br>
@@ -350,6 +356,8 @@ These sponsors help support development and maintenance of Google Maps Scraper.
         <strong>SerpApi</strong>
       </a>
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="middle" width="33%">
       <a href="https://go.gosom.dev/out?placement=readme-sponsor-grid&amp;to=https%3A%2F%2Ftalordata.com%2F%3Fcampaignid%3Df01u8cHondg2qA47%26utm_source%3Dgithub%26utm_term%3Dgooglemaps">
         <img src="./img/sponsors/talordata.svg" alt="TalorData" width="250" height="100"><br>
