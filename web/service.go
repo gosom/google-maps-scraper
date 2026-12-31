@@ -126,6 +126,24 @@ func (s *Service) SelectPending(ctx context.Context) ([]Job, error) {
 	return s.repo.Select(ctx, SelectParams{Status: StatusPending, Limit: 1})
 }
 
+// FailInterrupted marks jobs left in the working state by a previous process as failed.
+func (s *Service) FailInterrupted(ctx context.Context) error {
+	jobs, err := s.repo.Select(ctx, SelectParams{Status: StatusWorking})
+	if err != nil {
+		return fmt.Errorf("select interrupted jobs: %w", err)
+	}
+
+	for i := range jobs {
+		jobs[i].Status = StatusFailed
+
+		if err := s.repo.Update(ctx, &jobs[i]); err != nil {
+			return fmt.Errorf("mark job %s as failed: %w", jobs[i].ID, err)
+		}
+	}
+
+	return nil
+}
+
 // csvPath returns the on-disk path of a job's CSV output, rejecting ids that
 // could escape the data folder.
 func (s *Service) csvPath(id string) (string, error) {

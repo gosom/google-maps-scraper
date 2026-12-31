@@ -94,6 +94,18 @@ func (w *webrunner) work(ctx context.Context) error {
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
 
+	// An instance that could not bind its address stops here, before it touches
+	// the jobs of the instance that is already running.
+	select {
+	case <-ctx.Done():
+		return nil
+	case <-ticker.C:
+	}
+
+	if err := w.svc.FailInterrupted(ctx); err != nil {
+		log.Printf("failed to update interrupted jobs: %v", err)
+	}
+
 	for {
 		select {
 		case <-ctx.Done():

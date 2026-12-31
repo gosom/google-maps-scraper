@@ -13,6 +13,7 @@ import (
 
 	"github.com/gosom/google-maps-scraper/runner"
 	"github.com/gosom/google-maps-scraper/web"
+	"github.com/gosom/google-maps-scraper/web/sqlite"
 	"github.com/gosom/scrapemate"
 )
 
@@ -131,6 +132,157 @@ func TestScrapeJobMarksFailedOnError(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestWorkMarksInterruptedJobsFailed(t *testing.T) {
+	t.Setenv("DISABLE_TELEMETRY", "1")
+
+	ctx := context.Background()
+	data := t.TempDir()
+
+	repo, err := sqlite.New(filepath.Join(data, "jobs.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	svc := web.NewService(repo, data)
+	want := map[string]string{
+		web.StatusWorking: web.StatusFailed,
+		web.StatusOK:      web.StatusOK,
+		web.StatusFailed:  web.StatusFailed,
+		web.StatusPending: web.StatusOK,
+	}
+
+	for status := range want {
+		job := web.Job{
+			ID:     status,
+			Name:   "coffee",
+			Date:   time.Now().UTC(),
+			Status: status,
+			Data:   web.JobData{Keywords: []string{"coffee"}, Lang: "en", Zoom: 15, Depth: 1},
+		}
+		if err := svc.Create(ctx, &job); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	partial := filepath.Join(data, web.StatusWorking+".csv")
+	if err := os.WriteFile(partial, []byte("title\nCafe\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	workCtx, stop := context.WithCancel(ctx)
+	defer stop()
+
+	w := &webrunner{
+		svc: svc,
+		cfg: &runner.Config{DataFolder: data},
+		setupMate: func(context.Context, io.Writer, *web.Job) (mateRunner, error) {
+			// Closing the scraper follows the final status update of the pending job.
+			return fakeMate{onClose: stop}, nil
+		},
+	}
+	if err := w.work(workCtx); err != nil {
+		t.Fatal(err)
+	}
+
+	for id, status := range want {
+		got, err := svc.Get(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got.Status != status {
+			t.Errorf("%s job status after restart = %q, want %q", id, got.Status, status)
+		}
+	}
+
+	csv, err := os.ReadFile(partial)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if string(csv) != "title\nCafe\n" {
+		t.Errorf("partial results changed: %q", csv)
+	}
+}
+
+func TestWorkKeepsWorkingJobWhenServerCannotStart(t *testing.T) {
+	t.Parallel()
+
+	svc := web.NewService(&memoryJobRepo{}, t.TempDir())
+	job := web.Job{ID: "job-1", Status: web.StatusWorking}
+
+	if err := svc.Create(context.Background(), &job); err != nil {
+		t.Fatal(err)
+	}
+
+	// Run cancels the worker's context when the web server fails to start.
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	if err := (&webrunner{svc: svc}).work(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := svc.Get(context.Background(), job.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got.Status != web.StatusWorking {
+		t.Fatalf("status = %q, want %q", got.Status, web.StatusWorking)
+	}
+}
+
+func TestWorkContinuesWhenInterruptedJobsCannotBeUpdated(t *testing.T) {
+	t.Setenv("DISABLE_TELEMETRY", "1")
+
+	repo := &failingUpdateRepo{failID: "interrupted"}
+	svc := web.NewService(repo, t.TempDir())
+
+	for id, status := range map[string]string{"interrupted": web.StatusWorking, "next": web.StatusPending} {
+		job := web.Job{ID: id, Status: status, Data: web.JobData{Keywords: []string{"coffee"}, Depth: 1, Zoom: 15}}
+		if err := svc.Create(context.Background(), &job); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+
+	w := &webrunner{
+		svc: svc,
+		cfg: &runner.Config{DataFolder: t.TempDir()},
+		setupMate: func(context.Context, io.Writer, *web.Job) (mateRunner, error) {
+			return fakeMate{onClose: stop}, nil
+		},
+	}
+	if err := w.work(ctx); err != nil {
+		t.Fatalf("work() error = %v, want the pending job to run", err)
+	}
+
+	got, err := svc.Get(context.Background(), "next")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got.Status != web.StatusOK {
+		t.Fatalf("pending job status = %q, want %q", got.Status, web.StatusOK)
+	}
+}
+
+type failingUpdateRepo struct {
+	memoryJobRepo
+	failID string
+}
+
+func (r *failingUpdateRepo) Update(ctx context.Context, job *web.Job) error {
+	if job.ID == r.failID {
+		return errors.New("disk is full")
+	}
+
+	return r.memoryJobRepo.Update(ctx, job)
 }
 
 type fakeMate struct {
