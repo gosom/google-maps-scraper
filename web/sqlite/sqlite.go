@@ -67,7 +67,13 @@ func (repo *repo) Select(ctx context.Context, params web.SelectParams) ([]web.Jo
 		args = append(args, params.Status)
 	}
 
-	q += " ORDER BY created_at DESC, id DESC"
+	if params.OldestFirst {
+		// created_at has one-second precision and ids are random, so rowid
+		// keeps the submission order of jobs created in the same second.
+		q += " ORDER BY created_at, rowid"
+	} else {
+		q += " ORDER BY created_at DESC, id DESC"
+	}
 
 	if params.Limit > 0 {
 		q += " LIMIT ?"
