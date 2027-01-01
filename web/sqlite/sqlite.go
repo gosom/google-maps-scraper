@@ -67,7 +67,13 @@ func (repo *repo) Select(ctx context.Context, params web.SelectParams) ([]web.Jo
 		args = append(args, params.Status)
 	}
 
-	q += " ORDER BY created_at DESC, id DESC"
+	if params.OldestFirst {
+		// The status index's rowid order lets the worker skip completed jobs
+		// and select the first pending insert.
+		q += " ORDER BY rowid"
+	} else {
+		q += " ORDER BY created_at DESC, id DESC"
+	}
 
 	if params.Limit > 0 {
 		q += " LIMIT ?"
@@ -247,6 +253,8 @@ func createSchema(db *sql.DB) error {
 
 		CREATE INDEX IF NOT EXISTS idx_jobs_created_at_id
 			ON jobs (created_at DESC, id DESC);
+
+		CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs (status);
 	`)
 
 	return err

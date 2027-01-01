@@ -74,6 +74,42 @@ func TestSelectOrdersSameSecondJobsByID(t *testing.T) {
 	}
 }
 
+func TestSelectPendingReturnsJobsInInsertionOrder(t *testing.T) {
+	repo := newTestRepo(t)
+	svc := web.NewService(repo, t.TempDir())
+
+	createTestJob(t, repo, "first", time.Unix(3, 0))
+	createTestJob(t, repo, "b", time.Unix(2, 0))
+	createTestJob(t, repo, "c", time.Unix(2, 0))
+	createTestJob(t, repo, "a", time.Unix(2, 0))
+	createTestJob(t, repo, "last", time.Unix(1, 0))
+
+	for _, want := range []string{"first", "b", "c", "a", "last"} {
+		jobs, err := svc.SelectPending(context.Background())
+		if err != nil {
+			t.Fatalf("SelectPending: %v", err)
+		}
+
+		if len(jobs) != 1 || jobs[0].ID != want {
+			t.Fatalf("got %+v, want only job %q", jobs, want)
+		}
+
+		jobs[0].Status = web.StatusOK
+		if err := svc.Update(context.Background(), &jobs[0]); err != nil {
+			t.Fatalf("Update(%q): %v", want, err)
+		}
+	}
+
+	jobs, err := svc.SelectPending(context.Background())
+	if err != nil {
+		t.Fatalf("SelectPending: %v", err)
+	}
+
+	if len(jobs) != 0 {
+		t.Fatalf("expected no pending jobs, got %+v", jobs)
+	}
+}
+
 func TestSchemaIndexesJobPaginationOrder(t *testing.T) {
 	repo := newTestRepo(t)
 

@@ -19,6 +19,8 @@ type SelectParams struct {
 	Status string
 	Limit  int
 	Offset int
+	// OldestFirst returns jobs in the order they were added to the queue.
+	OldestFirst bool
 }
 
 // JobPage contains one page of jobs and the metadata needed to navigate it.
