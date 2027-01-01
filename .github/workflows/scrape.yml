@@ -1,0 +1,97 @@
+name: Run Google Maps Scraper
+on:
+  workflow_dispatch:
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+
+      - name: Build and install Playwright
+        run: |
+          go build
+          PLAYWRIGHT_INSTALL_ONLY=1 ./google-maps-scraper
+
+      - name: Run Scraper and Filter
+        run: |
+          cat << 'EOF' > queries.txt
+          gyms in Dubai, UAE
+          restaurants in Dubai, UAE
+          cafes in Dubai, UAE
+          gyms in Abu Dhabi, UAE
+          restaurants in Abu Dhabi, UAE
+          cafes in Abu Dhabi, UAE
+          gyms in Al Ain, UAE
+          restaurants in Al Ain, UAE
+          cafes in Al Ain, UAE
+          gyms in Sharjah, UAE
+          restaurants in Sharjah, UAE
+          cafes in Sharjah, UAE
+          gyms in Ajman, UAE
+          restaurants in Ajman, UAE
+          cafes in Ajman, UAE
+          gyms in Ras Al Khaimah, UAE
+          restaurants in Ras Al Khaimah, UAE
+          cafes in Ras Al Khaimah, UAE
+          gyms in Singapore
+          restaurants in Singapore
+          cafes in Singapore
+          gyms in Doha, Qatar
+          restaurants in Doha, Qatar
+          cafes in Doha, Qatar
+          gyms in Dammam, Saudi Arabia
+          restaurants in Dammam, Saudi Arabia
+          cafes in Dammam, Saudi Arabia
+          EOF
+
+          ./google-maps-scraper -input queries.txt -results raw_leads.csv -depth 3 -c 4 -exit-on-inactivity 3m
+
+          python3 - << 'EOF'
+          import csv, re
+
+          with open('raw_leads.csv', mode='r', encoding='utf-8') as f:
+              rows = list(csv.DictReader(f))
+
+          filtered = []
+          for r in rows:
+              try:
+                  rating = float(r.get('review_rating') or 0)
+                  reviews = int(r.get('review_count') or 0)
+              except ValueError:
+                  continue
+
+              website = (r.get('website') or '').strip()
+              phone = (r.get('phone') or '').strip()
+
+              if rating >= 4.3 and reviews >= 500 and not website and phone:
+                  clean_phone = re.sub(r'\D', '', phone)
+                  if len(clean_phone) >= 8:
+                      r['whatsapp_link'] = f"https://wa.me/{clean_phone}"
+                      r['_reviews_int'] = reviews
+                      filtered.append(r)
+
+          grouped = {}
+          for r in filtered:
+              grouped.setdefault(r.get('input_id', 'unknown'), []).append(r)
+
+          final_rows = []
+          for key, items in grouped.items():
+              items.sort(key=lambda x: x['_reviews_int'], reverse=True)
+              final_rows.extend(items[:10])
+
+          cols = ['input_id', 'title', 'category', 'review_rating', 'review_count', 'phone', 'whatsapp_link', 'address', 'link']
+          with open('filtered_leads.csv', mode='w', newline='', encoding='utf-8') as f:
+              writer = csv.DictWriter(f, fieldnames=cols, extrasaction='ignore')
+              writer.writeheader()
+              writer.writerows(final_rows)
+          EOF
+
+      - name: Upload CSV Result
+        uses: actions/upload-artifact@v4
+        with:
+          name: filtered-leads
+          path: filtered_leads.csv
