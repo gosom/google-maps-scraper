@@ -74,17 +74,17 @@ func TestSelectOrdersSameSecondJobsByID(t *testing.T) {
 	}
 }
 
-func TestSelectPendingReturnsOldestJobFirst(t *testing.T) {
+func TestSelectPendingReturnsJobsInInsertionOrder(t *testing.T) {
 	repo := newTestRepo(t)
 	svc := web.NewService(repo, t.TempDir())
 
-	createTestJob(t, repo, "newest", time.Unix(3, 0))
+	createTestJob(t, repo, "first", time.Unix(3, 0))
 	createTestJob(t, repo, "b", time.Unix(2, 0))
 	createTestJob(t, repo, "c", time.Unix(2, 0))
 	createTestJob(t, repo, "a", time.Unix(2, 0))
-	createTestJob(t, repo, "oldest", time.Unix(1, 0))
+	createTestJob(t, repo, "last", time.Unix(1, 0))
 
-	for _, want := range []string{"oldest", "b", "c", "a", "newest"} {
+	for _, want := range []string{"first", "b", "c", "a", "last"} {
 		jobs, err := svc.SelectPending(context.Background())
 		if err != nil {
 			t.Fatalf("SelectPending: %v", err)

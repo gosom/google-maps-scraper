@@ -68,9 +68,9 @@ func (repo *repo) Select(ctx context.Context, params web.SelectParams) ([]web.Jo
 	}
 
 	if params.OldestFirst {
-		// created_at has one-second precision and ids are random, so rowid
-		// keeps the submission order of jobs created in the same second.
-		q += " ORDER BY created_at, rowid"
+		// The status index's rowid order lets the worker skip completed jobs
+		// and select the first pending insert.
+		q += " ORDER BY rowid"
 	} else {
 		q += " ORDER BY created_at DESC, id DESC"
 	}
@@ -253,6 +253,8 @@ func createSchema(db *sql.DB) error {
 
 		CREATE INDEX IF NOT EXISTS idx_jobs_created_at_id
 			ON jobs (created_at DESC, id DESC);
+
+		CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs (status);
 	`)
 
 	return err
