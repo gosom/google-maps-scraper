@@ -11,6 +11,7 @@ import (
 	"io"
 	"io/fs"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -152,31 +153,65 @@ func New(svc *Service, addr string) (*Server, error) {
 	return &ans, nil
 }
 
+// Start binds and serves the HTTP server until it shuts down.
 func (s *Server) Start(ctx context.Context) error {
-	go func(shutdownSource context.Context) {
-		<-shutdownSource.Done()
+	listener, err := s.Listen(ctx)
+	if err != nil {
+		return err
+	}
 
-		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(shutdownSource), 10*time.Second)
-		defer cancel()
+	return s.Serve(ctx, listener)
+}
 
-		err := s.srv.Shutdown(shutdownCtx)
-		if err != nil {
+// Listen binds the configured HTTP address without starting request handling.
+func (s *Server) Listen(ctx context.Context) (net.Listener, error) {
+	addr := s.srv.Addr
+	if addr == "" {
+		addr = ":http"
+	}
+
+	var config net.ListenConfig
+
+	return config.Listen(ctx, "tcp", addr)
+}
+
+// Serve handles requests on listener and waits for shutdown before returning.
+func (s *Server) Serve(ctx context.Context, listener net.Listener) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+
+		<-ctx.Done()
+
+		shutdownCtx, stop := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		defer stop()
+
+		if err := s.srv.Shutdown(shutdownCtx); err != nil {
 			log.Println(err)
+
+			_ = s.srv.Close()
 
 			return
 		}
 
 		log.Println("server stopped")
-	}(ctx)
+	}()
 
 	fmt.Fprintf(os.Stderr, "visit http://localhost%s\n", s.srv.Addr)
 
-	err := s.srv.ListenAndServe()
-	if err != nil && err != http.ErrServerClosed {
-		return err
+	err := s.srv.Serve(listener)
+
+	cancel()
+	<-stopped
+
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
 	}
 
-	return nil
+	return err
 }
 
 type formData struct {

@@ -92,3 +92,51 @@ func TestSchemaIndexesJobPaginationOrder(t *testing.T) {
 		t.Fatalf("unexpected index: %q", statement)
 	}
 }
+
+func TestFailInterruptedPreservesMalformedJobData(t *testing.T) {
+	ctx := context.Background()
+	repo := newTestRepo(t)
+	createTestJob(t, repo, "pending", time.Unix(1, 0))
+
+	const malformed = `{"keywords":`
+
+	_, err := repo.db.ExecContext(ctx, `
+		INSERT INTO jobs (id, name, status, data, created_at, updated_at)
+		VALUES ('malformed', 'job', ?, ?, 1, 1), ('valid', 'job', ?, '{}', 1, 1)`,
+		web.StatusWorking, malformed, web.StatusWorking,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	svc := web.NewService(repo, t.TempDir())
+	if err := svc.FailInterrupted(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	var (
+		status, data string
+		updatedAt    int64
+	)
+
+	err = repo.db.QueryRowContext(ctx, `SELECT status, data, updated_at FROM jobs WHERE id = 'malformed'`).
+		Scan(&status, &data, &updatedAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if status != web.StatusFailed || data != malformed || updatedAt <= 1 {
+		t.Fatalf("malformed job after recovery: status %q, data %q, updated_at %d", status, data, updatedAt)
+	}
+
+	for id, want := range map[string]string{"valid": web.StatusFailed, "pending": web.StatusPending} {
+		job, err := repo.Get(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if job.Status != want {
+			t.Errorf("job %q: status = %q, want %q", id, job.Status, want)
+		}
+	}
+}

@@ -17,6 +17,10 @@ type jobCounter interface {
 	Count(context.Context, SelectParams) (int, error)
 }
 
+type interruptedJobRecoverer interface {
+	FailInterrupted(context.Context) error
+}
+
 func NewService(repo JobRepository, dataFolder string) *Service {
 	return &Service{
 		repo:       repo,
@@ -128,20 +132,12 @@ func (s *Service) SelectPending(ctx context.Context) ([]Job, error) {
 
 // FailInterrupted marks jobs left in the working state by a previous process as failed.
 func (s *Service) FailInterrupted(ctx context.Context) error {
-	jobs, err := s.repo.Select(ctx, SelectParams{Status: StatusWorking})
-	if err != nil {
-		return fmt.Errorf("select interrupted jobs: %w", err)
+	recoverer, ok := s.repo.(interruptedJobRecoverer)
+	if !ok {
+		return fmt.Errorf("job repository does not support interrupted job recovery")
 	}
 
-	for i := range jobs {
-		jobs[i].Status = StatusFailed
-
-		if err := s.repo.Update(ctx, &jobs[i]); err != nil {
-			return fmt.Errorf("mark job %s as failed: %w", jobs[i].ID, err)
-		}
-	}
-
-	return nil
+	return recoverer.FailInterrupted(ctx)
 }
 
 // csvPath returns the on-disk path of a job's CSV output, rejecting ids that
