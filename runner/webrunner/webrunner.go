@@ -12,6 +12,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gofrs/flock"
+	"github.com/gosom/scrapemate"
+	"github.com/gosom/scrapemate/adapters/writers/csvwriter"
+	"github.com/gosom/scrapemate/scrapemateapp"
+	"golang.org/x/sync/errgroup"
+
 	"github.com/gosom/google-maps-scraper/deduper"
 	"github.com/gosom/google-maps-scraper/exiter"
 	"github.com/gosom/google-maps-scraper/gmaps"
@@ -19,11 +25,9 @@ import (
 	"github.com/gosom/google-maps-scraper/tlmt"
 	"github.com/gosom/google-maps-scraper/web"
 	"github.com/gosom/google-maps-scraper/web/sqlite"
-	"github.com/gosom/scrapemate"
-	"github.com/gosom/scrapemate/adapters/writers/csvwriter"
-	"github.com/gosom/scrapemate/scrapemateapp"
-	"golang.org/x/sync/errgroup"
 )
+
+const workerLockFile = "worker.lock"
 
 type webrunner struct {
 	srv       *web.Server
@@ -73,6 +77,28 @@ func New(cfg *runner.Config) (runner.Runner, error) {
 }
 
 func (w *webrunner) Run(ctx context.Context) error {
+	lock := flock.New(filepath.Join(w.cfg.DataFolder, workerLockFile))
+
+	locked, err := lock.TryLock()
+	if err != nil {
+		return fmt.Errorf("lock web runner data folder %q: %w", w.cfg.DataFolder, err)
+	}
+
+	if !locked {
+		return fmt.Errorf("web runner data folder %q is already in use", w.cfg.DataFolder)
+	}
+
+	defer lock.Close()
+
+	listener, err := w.srv.Listen(ctx)
+	if err != nil {
+		return fmt.Errorf("listen for web server: %w", err)
+	}
+
+	if err := w.svc.FailInterrupted(ctx); err != nil {
+		log.Printf("failed to update interrupted jobs: %v", err)
+	}
+
 	egroup, ctx := errgroup.WithContext(ctx)
 
 	egroup.Go(func() error {
@@ -80,7 +106,7 @@ func (w *webrunner) Run(ctx context.Context) error {
 	})
 
 	egroup.Go(func() error {
-		return w.srv.Start(ctx)
+		return w.srv.Serve(ctx, listener)
 	})
 
 	return egroup.Wait()

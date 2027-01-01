@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"time"
 
 	_ "modernc.org/sqlite" // sqlite driver
@@ -148,6 +149,16 @@ func (repo *repo) Update(ctx context.Context, job *web.Job) error {
 	_, err = repo.db.ExecContext(ctx, q, item.Name, item.Status, item.Data, item.UpdatedAt, item.ID)
 
 	return err
+}
+
+func (repo *repo) FailInterrupted(ctx context.Context) error {
+	const q = `UPDATE jobs SET status = ?, updated_at = ? WHERE status = ?`
+
+	if _, err := repo.db.ExecContext(ctx, q, web.StatusFailed, time.Now().Unix(), web.StatusWorking); err != nil {
+		return fmt.Errorf("mark interrupted jobs as failed: %w", err)
+	}
+
+	return nil
 }
 
 type scannable interface {
